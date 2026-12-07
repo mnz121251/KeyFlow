@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  workflows: write
 jobs:
   unpack:
     runs-on: windows-latest
@@ -21,10 +20,14 @@ jobs:
           Remove-Item _extract -Recurse -Force -ErrorAction SilentlyContinue
           if (-not (Test-Path .github/workflows/windows-build.yml)) { throw "windows-build.yml not found after extraction" }
           Get-ChildItem -Force | Select-Object -ExpandProperty Name
+      - name: Show build workflow content
+        shell: pwsh
+        run: Get-Content .github/workflows/windows-build.yml -Raw
       - name: Commit extracted tree
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
+          git reset -q .github/workflows/windows-build.yml
           if (git status --porcelain) { git commit -m "Extract KeyFlow 1.1.0 project tree"; git push } else { Write-Host "No changes to commit" }
