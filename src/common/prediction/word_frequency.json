@@ -1,0 +1,315 @@
+{
+  "bn_bigrams": {
+    "ajke": [
+      "bhalo"
+    ],
+    "amar": [
+      "baba",
+      "ma",
+      "bondhu"
+    ],
+    "ami": [
+      "bhalo",
+      "tomake"
+    ],
+    "amra": [
+      "bhalo"
+    ],
+    "apni": [
+      "kemon",
+      "bhalo"
+    ],
+    "baba": [
+      "kemon"
+    ],
+    "bangla": [
+      "desh"
+    ],
+    "bhalo": [
+      "bondhu"
+    ],
+    "bhat": [
+      "khabo"
+    ],
+    "dhaka": [
+      "bari"
+    ],
+    "dhonnobad": [
+      "tomake"
+    ],
+    "ekhon": [
+      "ki"
+    ],
+    "kemon": [
+      "acho"
+    ],
+    "kotha": [
+      "bolo"
+    ],
+    "mon": [
+      "bhalo"
+    ],
+    "raat": [
+      "holo"
+    ],
+    "salam": [
+      "tomake"
+    ],
+    "shokal": [
+      "bela"
+    ],
+    "tomake": [
+      "kemon"
+    ],
+    "tumi": [
+      "kemon",
+      "bhalo"
+    ]
+  },
+  "bn_words": {
+    "acho": 80,
+    "age": 52,
+    "ajke": 68,
+    "amake": 78,
+    "amar": 92,
+    "ami": 100,
+    "amra": 68,
+    "apnar": 65,
+    "apni": 70,
+    "asha": 52,
+    "ashi": 45,
+    "baba": 70,
+    "bangla": 80,
+    "bangladesh": 76,
+    "bari": 64,
+    "bhai": 68,
+    "bhalo": 85,
+    "bhalobasha": 50,
+    "bhat": 58,
+    "biday": 40,
+    "bikel": 50,
+    "boi": 60,
+    "bon": 55,
+    "bondhu": 58,
+    "boro": 58,
+    "chele": 50,
+    "cholo": 55,
+    "choto": 50,
+    "dhaka": 72,
+    "dhonnobad": 65,
+    "din": 72,
+    "dupur": 55,
+    "ekhane": 58,
+    "ekhon": 75,
+    "eta": 62,
+    "gaan": 48,
+    "ghum": 48,
+    "jai": 52,
+    "jawa": 54,
+    "jibon": 58,
+    "kaj": 70,
+    "kalke": 60,
+    "kemon": 82,
+    "keno": 60,
+    "keu": 45,
+    "khawa": 56,
+    "khubi": 48,
+    "ki": 95,
+    "kichu": 58,
+    "kokhon": 55,
+    "kokhono": 48,
+    "kom": 40,
+    "kori": 55,
+    "kotha": 70,
+    "kothao": 42,
+    "kothay": 65,
+    "kotokkhon": 40,
+    "ma": 72,
+    "meye": 52,
+    "mon": 66,
+    "notun": 55,
+    "onek": 68,
+    "ota": 50,
+    "pani": 62,
+    "pore": 50,
+    "purono": 40,
+    "raat": 60,
+    "salam": 70,
+    "school": 60,
+    "se": 65,
+    "shikkha": 45,
+    "shob": 60,
+    "shobai": 62,
+    "shobkichu": 40,
+    "shokal": 62,
+    "shondha": 45,
+    "shundor": 62,
+    "tader": 55,
+    "taka": 66,
+    "tar": 60,
+    "thaki": 50,
+    "tomader": 50,
+    "tomake": 86,
+    "tomra": 55,
+    "tumi": 90
+  },
+  "en_bigrams": {
+    "do": [
+      "you",
+      "not"
+    ],
+    "good": [
+      "morning",
+      "night",
+      "afternoon",
+      "luck"
+    ],
+    "have": [
+      "a",
+      "the",
+      "you"
+    ],
+    "how": [
+      "are",
+      "do",
+      "is"
+    ],
+    "i": [
+      "am",
+      "will",
+      "have",
+      "like",
+      "need"
+    ],
+    "in": [
+      "the",
+      "dhaka"
+    ],
+    "let": [
+      "me",
+      "us"
+    ],
+    "my": [
+      "name",
+      "friend",
+      "home"
+    ],
+    "see": [
+      "you",
+      "the"
+    ],
+    "thank": [
+      "you"
+    ],
+    "the": [
+      "time",
+      "day",
+      "best",
+      "same"
+    ],
+    "this": [
+      "is",
+      "morning"
+    ],
+    "today": [
+      "is"
+    ],
+    "we": [
+      "are",
+      "will",
+      "need"
+    ],
+    "what": [
+      "is",
+      "are",
+      "time"
+    ],
+    "when": [
+      "will",
+      "is"
+    ],
+    "you": [
+      "are",
+      "have",
+      "can"
+    ]
+  },
+  "en_words": {
+    "am": 95,
+    "and": 90,
+    "are": 90,
+    "at": 70,
+    "book": 55,
+    "can": 75,
+    "come": 62,
+    "day": 70,
+    "did": 60,
+    "do": 80,
+    "does": 65,
+    "family": 58,
+    "food": 52,
+    "for": 80,
+    "friend": 55,
+    "go": 68,
+    "good": 80,
+    "great": 62,
+    "happy": 60,
+    "has": 70,
+    "have": 82,
+    "he": 70,
+    "hello": 78,
+    "home": 62,
+    "how": 82,
+    "i": 110,
+    "in": 88,
+    "is": 92,
+    "it": 88,
+    "know": 60,
+    "later": 55,
+    "like": 65,
+    "love": 55,
+    "more": 68,
+    "morning": 70,
+    "much": 65,
+    "my": 78,
+    "need": 58,
+    "night": 66,
+    "now": 70,
+    "of": 92,
+    "on": 78,
+    "our": 60,
+    "people": 60,
+    "please": 68,
+    "school": 55,
+    "see": 58,
+    "she": 68,
+    "sorry": 62,
+    "thank": 76,
+    "thanks": 72,
+    "the": 120,
+    "their": 55,
+    "they": 75,
+    "this": 85,
+    "time": 85,
+    "to": 95,
+    "today": 74,
+    "tomorrow": 68,
+    "very": 70,
+    "want": 62,
+    "water": 50,
+    "we": 80,
+    "week": 58,
+    "what": 80,
+    "when": 72,
+    "where": 68,
+    "who": 58,
+    "why": 60,
+    "will": 78,
+    "with": 75,
+    "work": 60,
+    "year": 55,
+    "yesterday": 55,
+    "you": 100,
+    "your": 72
+  }
+}

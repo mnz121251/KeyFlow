@@ -1,0 +1,465 @@
+<Window x:Class="KeyFlow.Settings.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KeyFlow — Settings" Height="560" Width="760"
+        MinHeight="460" MinWidth="600">
+  <!--
+    Phase 3, Milestone 3 — full 15-page settings app (Voice Typing
+    added in Milestone 7).
+    Left: navigation list. Right: one StackPanel per page, toggled
+    by code-behind (only the selected page is Visible).
+    Every control loads from AppSettings on start and writes back
+    into it; the Save button persists everything to settings.json.
+    Per-page action buttons (dictionary, API key, statistics, update)
+    act immediately and save at once. Nothing here is a dead button:
+    clipboard and AI features themselves arrive in v2, and their
+    pages say so honestly instead of pretending to work.
+  -->
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="190"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <!-- Navigation -->
+    <Border Grid.Row="0" Grid.Column="0" BorderBrush="#DDDDDD" BorderThickness="0,0,1,0" Background="#F7F7F7">
+      <StackPanel>
+        <TextBlock Text="KeyFlow" FontSize="22" FontWeight="Bold" Margin="16,16,16,2"/>
+        <TextBlock Text="Settings" FontSize="12" Margin="16,0,16,12" Foreground="#666666"/>
+        <ListBox x:Name="NavList" BorderThickness="0" Background="Transparent"
+                 SelectionChanged="NavList_SelectionChanged" SelectedIndex="0">
+          <ListBoxItem Content="Home"/>
+          <ListBoxItem Content="Keyboard"/>
+          <ListBoxItem Content="Language"/>
+          <ListBoxItem Content="Theme"/>
+          <ListBoxItem Content="Prediction"/>
+          <ListBoxItem Content="Correction"/>
+          <ListBoxItem Content="Clipboard"/>
+          <ListBoxItem Content="AI Assistant"/>
+          <ListBoxItem Content="Voice Typing"/>
+          <ListBoxItem Content="Dictionary"/>
+          <ListBoxItem Content="Shortcuts"/>
+          <ListBoxItem Content="Snippets"/>
+          <ListBoxItem Content="Statistics"/>
+          <ListBoxItem Content="Update"/>
+          <ListBoxItem Content="About"/>
+        </ListBox>
+      </StackPanel>
+    </Border>
+
+    <!-- Pages -->
+    <ScrollViewer Grid.Row="0" Grid.Column="1" VerticalScrollBarVisibility="Auto" Margin="24,20,24,8">
+      <StackPanel>
+
+        <!-- Home -->
+        <StackPanel x:Name="PageHome">
+          <TextBlock Text="Home" FontSize="20" FontWeight="Bold" Margin="0,0,0,4"/>
+          <TextBlock Text="Bengali + English keyboard for Windows 10" Margin="0,0,0,16" Foreground="#666666"/>
+          <TextBlock x:Name="HomeLanguageText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="HomePredictionText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="HomeCorrectionText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="HomeThemeText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="HomeAiText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="HomeClipboardText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="HomeVoiceText" Margin="0,0,0,6"/>
+          <TextBlock Text="Change anything on the other pages, then press Save at the bottom. The keyboard service reads the same settings file, so changes apply the next time it starts."
+                     TextWrapping="Wrap" Margin="0,12,0,0" Foreground="#666666"/>
+        </StackPanel>
+
+        <!-- Keyboard -->
+        <StackPanel x:Name="PageKeyboard" Visibility="Collapsed">
+          <TextBlock Text="Keyboard" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock Text="Language switch shortcut:" Margin="0,0,0,4"/>
+          <TextBox x:Name="KeyboardShortcutBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                   TextChanged="KeyboardShortcutBox_TextChanged"/>
+          <TextBlock Text="Suggestion bar size:" Margin="0,0,0,4"/>
+          <ComboBox x:Name="SuggestionBarSizeBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="Small" Tag="Small"/>
+            <ComboBoxItem Content="Medium" Tag="Medium"/>
+            <ComboBoxItem Content="Large" Tag="Large"/>
+          </ComboBox>
+          <CheckBox x:Name="EmojiCheck" Content="Emoji suggestions" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <CheckBox x:Name="SmartPunctuationCheck" Content="Smart punctuation (curly quotes, etc.)" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <CheckBox x:Name="BengaliSmartPunctuationCheck" Content="Bengali smart punctuation (full stop becomes ।)" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <TextBlock Text="Suggestion bar opacity:" Margin="0,8,0,4"/>
+          <ComboBox x:Name="SuggestionBarOpacityBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="70%" Tag="70"/>
+            <ComboBoxItem Content="80%" Tag="80"/>
+            <ComboBoxItem Content="90%" Tag="90"/>
+            <ComboBoxItem Content="100% (opaque)" Tag="100"/>
+          </ComboBox>
+          <TextBlock Text="Emoji &amp; symbol picker (search, then Copy — the character goes to your clipboard):" Margin="0,8,0,4"/>
+          <TextBox x:Name="EmojiSearchBox" Width="320" HorizontalAlignment="Left" Margin="0,0,0,8"
+                   TextChanged="EmojiSearchBox_TextChanged"/>
+          <ListBox x:Name="EmojiList" Height="110" Margin="0,0,0,8"/>
+          <Button x:Name="EmojiCopyButton" Content="Copy selected" Width="120" HorizontalAlignment="Left" Margin="0,0,0,16"
+                  Click="EmojiCopyButton_Click"/>
+          <TextBlock Text="Unicode picker (type a codepoint like U+0985, or a name like 'pound'):" Margin="0,0,0,4"/>
+          <TextBox x:Name="UnicodeSearchBox" Width="320" HorizontalAlignment="Left" Margin="0,0,0,8"
+                   TextChanged="UnicodeSearchBox_TextChanged"/>
+          <TextBlock x:Name="UnicodeResultText" Margin="0,0,0,8" Foreground="#666666"/>
+          <Button x:Name="UnicodeCopyButton" Content="Copy character" Width="140" HorizontalAlignment="Left"
+                  Click="UnicodeCopyButton_Click"/>
+        </StackPanel>
+
+        <!-- Language -->
+        <StackPanel x:Name="PageLanguage" Visibility="Collapsed">
+          <TextBlock Text="Language" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock Text="Typing language:" Margin="0,0,0,4"/>
+          <ComboBox x:Name="LanguageBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="Bengali (বাংলা)" Tag="bn"/>
+            <ComboBoxItem Content="English" Tag="en"/>
+          </ComboBox>
+          <TextBlock Text="Bengali phonetic mode:" Margin="0,0,0,4"/>
+          <ComboBox x:Name="PhoneticModeBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="Avro" Tag="avro"/>
+            <ComboBoxItem Content="Bijoy" Tag="bijoy"/>
+            <ComboBoxItem Content="Probhat" Tag="probhat"/>
+          </ComboBox>
+          <CheckBox x:Name="ShowBothLanguagesCheck" Content="Show both Bengali and English suggestions"
+                    Margin="0,0,0,8" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+        </StackPanel>
+
+        <!-- Theme -->
+        <StackPanel x:Name="PageTheme" Visibility="Collapsed">
+          <TextBlock Text="Theme" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock Text="Theme:" Margin="0,0,0,4"/>
+          <ComboBox x:Name="ThemeBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="ThemeBox_SelectionChanged">
+            <ComboBoxItem Content="Follow system" Tag="system"/>
+            <ComboBoxItem Content="Light" Tag="light"/>
+            <ComboBoxItem Content="Dark" Tag="dark"/>
+          </ComboBox>
+          <TextBlock Text="Accent colour:" Margin="0,0,0,4"/>
+          <ComboBox x:Name="AccentColorBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="AccentColorBox_SelectionChanged">
+            <ComboBoxItem Content="Teal" Tag="#0F766E"/>
+            <ComboBoxItem Content="Green" Tag="#15803D"/>
+            <ComboBoxItem Content="Blue" Tag="#1D4ED8"/>
+            <ComboBoxItem Content="Purple" Tag="#7E22CE"/>
+            <ComboBoxItem Content="Orange" Tag="#C2410C"/>
+          </ComboBox>
+          <TextBlock Text="Custom accent colour (hex, e.g. #0F766E — leave empty to use the preset above):" Margin="0,0,0,4"/>
+          <TextBox x:Name="CustomAccentBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                   TextChanged="CustomAccentBox_TextChanged"/>
+          <TextBlock x:Name="CustomAccentStatusText" Margin="0,0,0,12" Foreground="#666666"/>
+          <TextBlock Text="Font family:" Margin="0,0,0,4"/>
+          <ComboBox x:Name="FontFamilyBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="FontFamilyBox_SelectionChanged">
+            <ComboBoxItem Content="Segoe UI" Tag="Segoe UI"/>
+            <ComboBoxItem Content="Nirmala UI (Bengali)" Tag="Nirmala UI"/>
+            <ComboBoxItem Content="SolaimanLipi (Bengali)" Tag="SolaimanLipi"/>
+            <ComboBoxItem Content="Kalpurush (Bengali)" Tag="Kalpurush"/>
+            <ComboBoxItem Content="Arial" Tag="Arial"/>
+          </ComboBox>
+          <TextBlock Text="Font size:" Margin="0,0,0,4"/>
+          <ComboBox x:Name="FontSizeBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="Small" Tag="Small"/>
+            <ComboBoxItem Content="Medium" Tag="Medium"/>
+            <ComboBoxItem Content="Large" Tag="Large"/>
+          </ComboBox>
+        </StackPanel>
+
+        <!-- Prediction -->
+        <StackPanel x:Name="PagePrediction" Visibility="Collapsed">
+          <TextBlock Text="Prediction" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <CheckBox x:Name="PredictionCheck" Content="Word prediction (suggestions while typing)"
+                    Margin="0,0,0,8" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <TextBlock Text="Maximum suggestions:" Margin="0,8,0,4"/>
+          <ComboBox x:Name="MaxSuggestionsBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="3" Tag="3"/>
+            <ComboBoxItem Content="5" Tag="5"/>
+            <ComboBoxItem Content="7" Tag="7"/>
+            <ComboBoxItem Content="10" Tag="10"/>
+          </ComboBox>
+          <CheckBox x:Name="LearnFromTypingCheck" Content="Learn from my typing" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <CheckBox x:Name="PersonalDictionaryEnabledCheck" Content="Use my personal dictionary for suggestions"
+                    Margin="0,0,0,8" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+        </StackPanel>
+
+        <!-- Correction -->
+        <StackPanel x:Name="PageCorrection" Visibility="Collapsed">
+          <TextBlock Text="Correction" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <CheckBox x:Name="CorrectionCheck" Content="Auto-correction" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <CheckBox x:Name="CorrectEnglishCheck" Content="Correct English words" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <CheckBox x:Name="CorrectBengaliCheck" Content="Correct Bengali words" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <CheckBox x:Name="ProtectSensitiveFieldsCheck" Content="Never auto-correct in password fields"
+                    Margin="0,0,0,8" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <TextBlock Text="Any auto-correction can be undone with Ctrl+Z, and correction can be turned off completely above."
+                     TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#666666"/>
+        </StackPanel>
+
+        <!-- Clipboard -->
+        <StackPanel x:Name="PageClipboard" Visibility="Collapsed">
+          <TextBlock Text="Clipboard" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock Text="Clipboard history is live (Milestone 6): the keyboard service watches the Windows clipboard as you copy (AddClipboardFormatListener) and stores text and links here — sensitive fields and empty copies are never stored. The list below refreshes when this window is activated."
+                     TextWrapping="Wrap" Background="#E8F5E9" Padding="10" Margin="0,0,0,16"/>
+          <CheckBox x:Name="ClipboardEnabledCheck" Content="Enable clipboard history" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <TextBlock Text="Keep clipboard items for:" Margin="0,8,0,4"/>
+          <ComboBox x:Name="ClipboardRetentionBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="7 days" Tag="7"/>
+            <ComboBoxItem Content="14 days" Tag="14"/>
+            <ComboBoxItem Content="30 days" Tag="30"/>
+            <ComboBoxItem Content="90 days" Tag="90"/>
+          </ComboBox>
+          <TextBlock Text="Maximum items kept:" Margin="0,0,0,4"/>
+          <ComboBox x:Name="ClipboardMaxItemsBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="25" Tag="25"/>
+            <ComboBoxItem Content="50" Tag="50"/>
+            <ComboBoxItem Content="100" Tag="100"/>
+            <ComboBoxItem Content="200" Tag="200"/>
+          </ComboBox>
+          <CheckBox x:Name="ExcludeSensitiveCheck" Content="Exclude sensitive fields (passwords) from history"
+                    Margin="0,0,0,8" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <CheckBox x:Name="ClipboardEncryptedCheck" Content="Encrypt history on disk (Windows DPAPI)"
+                    Margin="0,0,0,8" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <TextBlock Text="History (stored on this PC only, never uploaded). The history file is encrypted with Windows DPAPI by default — only this Windows user on this PC can read it. A plain file from an older version still loads and is encrypted on the next save. Note: a clipboard listener cannot tell which field a copy came from, so do not copy passwords or private text into history; the exclusion above applies when KeyFlow itself has focus in a sensitive field."
+                     TextWrapping="Wrap" Margin="0,12,0,4" Foreground="#666666"/>
+          <TextBox x:Name="ClipboardSearchBox" Width="320" HorizontalAlignment="Left" Margin="0,0,0,8"
+                   TextChanged="ClipboardSearchBox_TextChanged"/>
+          <ListBox x:Name="ClipboardList" Height="140" Margin="0,0,0,8"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <Button x:Name="ClipboardPinButton" Content="Pin / unpin" Width="100" Click="ClipboardPinButton_Click"/>
+            <Button x:Name="ClipboardDeleteButton" Content="Delete" Width="70" Margin="8,0,0,0" Click="ClipboardDeleteButton_Click"/>
+            <Button x:Name="ClipboardClearButton" Content="Clear all" Width="80" Margin="8,0,0,0" Click="ClipboardClearButton_Click"/>
+            <Button x:Name="ClipboardRefreshButton" Content="Refresh" Width="70" Margin="8,0,0,0" Click="ClipboardRefreshButton_Click"/>
+          </StackPanel>
+          <TextBlock x:Name="ClipboardStatusText" Foreground="#666666" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- AI Assistant -->
+        <StackPanel x:Name="PageAi" Visibility="Collapsed">
+          <TextBlock Text="AI Assistant" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock Text="AI assistant is built (Milestone 6, Phase 7): the test panel below runs local, rule-based transforms — nothing is sent anywhere. External AI now works through the assistant panel: a request is prepared and shown first, and it is sent only after you tick the approval checkbox and press Send. The API key is stored encrypted (DPAPI) and is never shown."
+                     TextWrapping="Wrap" Background="#E8F5E9" Padding="10" Margin="0,0,0,16"/>
+          <Button x:Name="AiOpenPanelButton" Content="Open assistant panel (global shortcut)" Width="260" HorizontalAlignment="Left" Margin="0,0,0,12" Click="AiOpenPanelButton_Click"/>
+          <CheckBox x:Name="AiEnabledCheck" Content="Enable AI assistant" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <TextBlock Text="AI provider:" Margin="0,8,0,4"/>
+          <ComboBox x:Name="AiProviderBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="None" Tag="None"/>
+            <ComboBoxItem Content="OpenAI" Tag="OpenAI"/>
+            <ComboBoxItem Content="Google Gemini" Tag="Gemini"/>
+            <ComboBoxItem Content="Anthropic Claude" Tag="Claude"/>
+          </ComboBox>
+          <TextBlock Text="Writing tone:" Margin="0,0,0,4"/>
+          <ComboBox x:Name="AiToneBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="Formal" Tag="Formal"/>
+            <ComboBoxItem Content="Casual" Tag="Casual"/>
+            <ComboBoxItem Content="Academic" Tag="Academic"/>
+            <ComboBoxItem Content="Concise" Tag="Concise"/>
+          </ComboBox>
+          <CheckBox x:Name="AiTranslateCheck" Content="Enable Bengali ↔ English translation" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <TextBlock Text="API key (stored encrypted with Windows DPAPI, never in plain text):" Margin="0,8,0,4"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <PasswordBox x:Name="AiApiKeyBox" Width="220"/>
+            <Button x:Name="SaveAiKeyButton" Content="Save API key" Margin="8,0,0,0" Padding="10,2"
+                    Click="SaveAiKeyButton_Click"/>
+          </StackPanel>
+          <TextBlock x:Name="AiApiKeyStatusText" Foreground="#666666" TextWrapping="Wrap"/>
+          <TextBlock Text="Try the offline assistant (local only — nothing is sent):" Margin="0,16,0,4"/>
+          <TextBox x:Name="AiTestInputBox" Width="320" HorizontalAlignment="Left" Margin="0,0,0,8"
+                   TextWrapping="Wrap" Height="48"/>
+          <ComboBox x:Name="AiTestActionBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,8">
+            <ComboBoxItem Content="Grammar fix" Tag="grammar"/>
+            <ComboBoxItem Content="Rewrite (tone above)" Tag="rewrite"/>
+            <ComboBoxItem Content="Summarise" Tag="summarise"/>
+            <ComboBoxItem Content="Expand" Tag="expand"/>
+            <ComboBoxItem Content="Translate Bengali → English" Tag="translate_bn_en"/>
+            <ComboBoxItem Content="Translate English → Bengali" Tag="translate_en_bn"/>
+            <ComboBoxItem Content="Draft a reply" Tag="draft"/>
+            <ComboBoxItem Content="Explain a word" Tag="explain"/>
+          </ComboBox>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <Button x:Name="AiRunOfflineButton" Content="Run offline" Width="110" Click="AiRunOfflineButton_Click"/>
+            <Button x:Name="AiPrepareExternalButton" Content="Prepare external request" Width="170" Margin="8,0,0,0" Click="AiPrepareExternalButton_Click"/>
+            <Button x:Name="AiApproveExternalButton" Content="Approve" Width="80" Margin="8,0,0,0" Click="AiApproveExternalButton_Click"/>
+          </StackPanel>
+          <TextBlock x:Name="AiTestResultText" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <TextBlock x:Name="AiDisclosureText" Foreground="#666666" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- Voice Typing -->
+        <StackPanel x:Name="PageVoice" Visibility="Collapsed">
+          <TextBlock Text="Voice Typing" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock Text="Voice typing is built (Milestone 7): hold the shortcut below and speak — the Windows built-in speech recogniser (SAPI) turns it into text in the focused app, through the same transliteration and correction as typing. Dictation never runs in password or sensitive fields, and low-confidence results are dropped instead of inserted. Live microphone recognition has NOT been tested in this build — see docs/VOICE_TYPING.md before relying on it."
+                     TextWrapping="Wrap" Background="#E8F5E9" Padding="10" Margin="0,0,0,16"/>
+          <CheckBox x:Name="VoiceEnabledCheck" Content="Enable voice typing" Margin="0,0,0,8"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <TextBlock Text="Voice language:" Margin="0,8,0,4"/>
+          <ComboBox x:Name="VoiceLanguageBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="Bengali (বাংলা)" Tag="bn"/>
+            <ComboBoxItem Content="English" Tag="en"/>
+            <ComboBoxItem Content="Auto — follow the typing language" Tag="auto"/>
+          </ComboBox>
+          <TextBlock Text="Speech backend:" Margin="0,0,0,4"/>
+          <ComboBox x:Name="VoiceBackendBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="Windows built-in (SAPI, offline where installed)" Tag="windows"/>
+            <ComboBoxItem Content="Cloud speech (not implemented yet)" Tag="cloud"/>
+          </ComboBox>
+          <TextBlock Text="Minimum confidence (results below this are dropped, not inserted):" Margin="0,0,0,4"/>
+          <ComboBox x:Name="VoiceMinConfidenceBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="Setting_Changed">
+            <ComboBoxItem Content="50%" Tag="50"/>
+            <ComboBoxItem Content="60%" Tag="60"/>
+            <ComboBoxItem Content="70%" Tag="70"/>
+            <ComboBoxItem Content="80%" Tag="80"/>
+            <ComboBoxItem Content="90%" Tag="90"/>
+          </ComboBox>
+          <CheckBox x:Name="VoicePushToTalkCheck" Content="Push-to-talk (listen only while the shortcut is held)"
+                    Margin="0,0,0,8" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <TextBlock Text="Voice shortcut (hold to dictate; with push-to-talk off it toggles listening):" Margin="0,8,0,4"/>
+          <TextBox x:Name="VoiceShortcutBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                   TextChanged="VoiceShortcutBox_TextChanged"/>
+          <Button x:Name="VoiceCheckPackButton" Content="Check speech pack" Width="160" HorizontalAlignment="Left" Margin="0,0,0,8"
+                  Click="VoiceCheckPackButton_Click"/>
+          <TextBlock x:Name="VoicePackStatusText" Foreground="#666666" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <TextBlock x:Name="VoiceStatusText" Foreground="#666666" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <TextBlock Text="The microphone never starts on its own — not when this app opens, not when the keyboard service starts. It starts only when you hold the voice shortcut in the app you want to dictate into, and it stops when you release it (or press the shortcut again in continuous mode). There is no live microphone meter here: this page cannot show whether the microphone hears you until a real dictation test runs on Windows. Dictated words are not counted in Statistics."
+                     TextWrapping="Wrap" Foreground="#666666"/>
+        </StackPanel>
+
+        <!-- Dictionary -->
+        <StackPanel x:Name="PageDictionary" Visibility="Collapsed">
+          <TextBlock Text="Dictionary" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock Text="Your personal dictionary — words here are never auto-corrected and are offered as suggestions."
+                     TextWrapping="Wrap" Margin="0,0,0,12" Foreground="#666666"/>
+          <ListBox x:Name="DictionaryList" Height="160" Margin="0,0,0,8"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBox x:Name="NewWordBox" Width="220"/>
+            <Button x:Name="AddWordButton" Content="Add" Width="70" Margin="8,0,0,0" Click="AddWordButton_Click"/>
+            <Button x:Name="RemoveWordButton" Content="Remove" Width="70" Margin="8,0,0,0" Click="RemoveWordButton_Click"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="ClearDictionaryButton" Content="Clear all" Width="90" Click="ClearDictionaryButton_Click"/>
+            <Button x:Name="ExportDictionaryButton" Content="Export…" Width="90" Margin="8,0,0,0" Click="ExportDictionaryButton_Click"/>
+            <Button x:Name="ImportDictionaryButton" Content="Import…" Width="90" Margin="8,0,0,0" Click="ImportDictionaryButton_Click"/>
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Shortcuts -->
+        <StackPanel x:Name="PageShortcuts" Visibility="Collapsed">
+          <TextBlock Text="Shortcuts" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock Text="Language switch:" Margin="0,0,0,4"/>
+          <TextBox x:Name="ShortcutLanguageBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                   TextChanged="ShortcutLanguageBox_TextChanged"/>
+          <TextBlock Text="AI assistant:" Margin="0,0,0,4"/>
+          <TextBox x:Name="ShortcutAiBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                   TextChanged="Setting_Changed"/>
+          <TextBlock Text="Clipboard history:" Margin="0,0,0,4"/>
+          <TextBox x:Name="ShortcutClipboardBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                   TextChanged="ShortcutClipboardBox_TextChanged"/>
+          <TextBlock Text="Emoji picker:" Margin="0,0,0,4"/>
+          <TextBox x:Name="ShortcutEmojiBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                   TextChanged="ShortcutEmojiBox_TextChanged"/>
+          <TextBlock Text="Voice typing:" Margin="0,0,0,4"/>
+          <TextBox x:Name="ShortcutVoiceBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"
+                   TextChanged="ShortcutVoiceBox_TextChanged"/>
+          <TextBlock x:Name="ShortcutStatusText" Foreground="#666666" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Shortcuts are saved here. Global hotkey registration happens in the keyboard service; the clipboard history and offline AI test above already work inside this settings app. A shortcut needs a modifier (Ctrl, Alt or Shift) plus one key, and no two actions may share one shortcut — invalid or duplicate shortcuts are flagged above instead of being saved silently."
+                     TextWrapping="Wrap" Foreground="#666666"/>
+        </StackPanel>
+
+        <!-- Snippets -->
+        <StackPanel x:Name="PageSnippets" Visibility="Collapsed">
+          <TextBlock Text="Snippets &amp; Phrases" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <CheckBox x:Name="SnippetsEnabledCheck" Content="Enable text expansion (snippets)" Margin="0,0,0,12"
+                    Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+          <TextBlock Text="Snippets — type the trigger as a whole word and it expands (brb → be right back):" TextWrapping="Wrap" Margin="0,0,0,4"/>
+          <ListBox x:Name="SnippetList" Height="120" Margin="0,0,0,8"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBox x:Name="SnippetTriggerBox" Width="110" />
+            <TextBox x:Name="SnippetExpansionBox" Width="200" Margin="8,0,0,0"/>
+            <Button x:Name="AddSnippetButton" Content="Add" Width="60" Margin="8,0,0,0" Click="AddSnippetButton_Click"/>
+            <Button x:Name="RemoveSnippetButton" Content="Remove" Width="70" Margin="8,0,0,0" Click="RemoveSnippetButton_Click"/>
+          </StackPanel>
+          <TextBlock Text="Phrases — pick one and insert it (no automatic expansion):" Margin="0,12,0,4"/>
+          <ListBox x:Name="PhraseList" Height="110" Margin="0,0,0,8"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBox x:Name="PhraseCategoryBox" Width="110" />
+            <TextBox x:Name="PhraseTextBox" Width="200" Margin="8,0,0,0"/>
+            <Button x:Name="AddPhraseButton" Content="Add" Width="60" Margin="8,0,0,0" Click="AddPhraseButton_Click"/>
+            <Button x:Name="RemovePhraseButton" Content="Remove" Width="70" Margin="8,0,0,0" Click="RemovePhraseButton_Click"/>
+          </StackPanel>
+          <Button x:Name="CopyPhraseButton" Content="Copy selected phrase" Width="160" HorizontalAlignment="Left"
+                  Click="CopyPhraseButton_Click"/>
+        </StackPanel>
+
+        <!-- Statistics -->
+        <StackPanel x:Name="PageStatistics" Visibility="Collapsed">
+          <TextBlock Text="Statistics" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock Text="These numbers come only from real typing, counted by the keyboard service and stored in statistics.json. A fresh install shows 0 everywhere — nothing here is estimated."
+                     TextWrapping="Wrap" Margin="0,0,0,12" Foreground="#666666"/>
+          <TextBlock x:Name="StatsWordsText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="StatsCorrectionsText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="StatsPredictionsText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="StatsSuggestionsText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="StatsSnippetsText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="StatsClipboardText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="StatsAiText" Margin="0,0,0,6"/>
+          <TextBlock x:Name="StatsLearnedText" Margin="0,0,0,16"/>
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="ResetStatsButton" Content="Reset statistics" Width="140" HorizontalAlignment="Left"
+                    Click="ResetStatsButton_Click"/>
+            <Button x:Name="ClearDataButton" Content="Clear all my data" Width="150" Margin="8,0,0,0"
+                    Click="ClearDataButton_Click"/>
+          </StackPanel>
+          <TextBlock Text="'Clear all my data' deletes your statistics and your personal dictionary (learned words). Clipboard history and saved settings are cleared from their own pages. This cannot be undone."
+                     TextWrapping="Wrap" Margin="0,12,0,0" Foreground="#666666"/>
+        </StackPanel>
+
+        <!-- Update -->
+        <StackPanel x:Name="PageUpdate" Visibility="Collapsed">
+          <TextBlock Text="Update" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock x:Name="LastUpdateText" Margin="0,0,0,12"/>
+          <Button x:Name="CheckUpdateButton" Content="Check for updates" Width="160" HorizontalAlignment="Left"
+                  Click="CheckUpdateButton_Click"/>
+          <TextBlock Text="KeyFlow checks for updates only when you press this button. No automatic checks, no telemetry."
+                     TextWrapping="Wrap" Margin="0,12,0,0" Foreground="#666666"/>
+        </StackPanel>
+
+        <!-- About -->
+        <StackPanel x:Name="PageAbout" Visibility="Collapsed">
+          <TextBlock Text="About" FontSize="20" FontWeight="Bold" Margin="0,0,0,16"/>
+          <TextBlock Text="KeyFlow 1.1.0 (Milestone 7 — voice typing)" Margin="0,0,0,6"/>
+          <TextBlock Text="Target: Windows 10 64-bit" Margin="0,0,0,6"/>
+          <TextBlock Text="Local-first. No telemetry by default." Margin="0,0,0,6"/>
+          <TextBlock Text="Bengali + English keyboard: Avro-style phonetic input, word prediction wired into typing, auto-correction with Ctrl+Z undo, personal dictionary, clipboard history store, offline AI assistant, live clipboard monitoring, external AI calls through the approval gate, and voice typing through the Windows built-in speech recogniser (push-to-talk, Ctrl+Shift+D). Live microphone recognition has not been tested yet — see docs/VOICE_TYPING.md."
+                     TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#666666"/>
+        </StackPanel>
+
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Footer -->
+    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,24,16">
+      <TextBlock x:Name="StatusText" VerticalAlignment="Center" Margin="0,0,12,0"/>
+      <Button x:Name="SaveButton" Content="Save" Width="90" Click="SaveButton_Click"/>
+    </StackPanel>
+  </Grid>
+</Window>

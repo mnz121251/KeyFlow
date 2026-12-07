@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!--
+    KeyFlow TSF DLL — Visual Studio project (MSVC, x64).
+    Open in Visual Studio 2022 on Windows 10 with the
+    "Desktop development with C++" workload and Windows SDK 10.0.19041.0.
+    Cannot be built on Linux (no MSVC / Windows SDK there).
+    See build/WINDOWS_BUILD.md for exact steps.
+  -->
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{CAD7005C-1A43-45A6-9387-534BB1F33CF8}</ProjectGuid>
+    <RootNamespace>KeyFlowTSF</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0.19041.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;KEYFLOW_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalDependencies>ole32.lib;oleaut32.lib;advapi32.lib;sapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;KEYFLOW_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>ole32.lib;oleaut32.lib;advapi32.lib;sapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="KeyFlowTextService.h" />
+    <ClInclude Include="PhoneticEngine.h" />
+    <ClInclude Include="PredictionEngine.h" />
+    <ClInclude Include="ClipboardManager.h" />
+    <ClInclude Include="AiAssistant.h" />
+    <!-- Milestone 5: suggestion-bar model + window, statistics,
+         text expansion. Any new .cpp/.h must be added here or the
+         MSVC build will silently link without it (see the
+         Milestone 4 PredictionEngine.cpp lesson above). -->
+    <ClInclude Include="SuggestionBarModel.h" />
+    <ClInclude Include="SuggestionBar.h" />
+    <ClInclude Include="Statistics.h" />
+    <ClInclude Include="TextExpansion.h" />
+    <!-- Milestone 6: live clipboard monitor + DPAPI crypto helpers. -->
+    <ClInclude Include="ClipboardMonitor.h" />
+    <ClInclude Include="DpapiCrypto.h" />
+    <!-- Milestone 7: voice typing — portable pipeline + SAPI backend.
+         VoiceTypingWin.cpp is Windows-only (#ifdef _WIN32 inside)
+         and needs sapi.lib (see the Link AdditionalDependencies
+         above); VoiceTyping.cpp is portable and is also covered by
+         the Linux C++ check (tests/cpp_voice_check.cpp). -->
+    <ClInclude Include="VoiceTyping.h" />
+    <ClInclude Include="VoiceTypingWin.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="KeyFlowTextService.cpp" />
+    <ClCompile Include="PhoneticEngine.cpp" />
+    <!-- Milestone 4 fix: PredictionEngine.cpp was missing from the
+         project entirely — the MSVC build would have linked without
+         the prediction engine even though the service calls it.
+         ClipboardManager.cpp and AiAssistant.cpp are portable
+         engines shared by the service; they are listed here so the
+         DLL build includes them. -->
+    <ClCompile Include="PredictionEngine.cpp" />
+    <ClCompile Include="ClipboardManager.cpp" />
+    <ClCompile Include="AiAssistant.cpp" />
+    <ClCompile Include="SuggestionBarModel.cpp" />
+    <ClCompile Include="SuggestionBar.cpp" />
+    <ClCompile Include="Statistics.cpp" />
+    <ClCompile Include="TextExpansion.cpp" />
+    <ClCompile Include="ClipboardMonitor.cpp" />
+    <ClCompile Include="DpapiCrypto.cpp" />
+    <ClCompile Include="VoiceTyping.cpp" />
+    <ClCompile Include="VoiceTypingWin.cpp" />
+    <ClCompile Include="DllMain.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>

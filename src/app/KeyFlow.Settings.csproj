@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- KeyFlow settings app — WPF, .NET 8, Windows 10 64-bit.
+       Build on Windows only: `dotnet build -c Release`.
+       Cannot be built on this Linux VM (no .NET SDK installed).
+       See build/WINDOWS_BUILD.md. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>KeyFlow.Settings</AssemblyName>
+    <RootNamespace>KeyFlow.Settings</RootNamespace>
+    <!-- ApplicationIcon removed 2026-12-07 (Phase 3, Milestone 3):
+         Assets\keyflow.ico does not exist yet, so the line would fail
+         the first Windows build. Re-add it when the icon file lands. -->
+    <!-- Single-file, self-contained is OFF on purpose: the app must stay
+         small and fast on low-spec PCs. It runs on the shared .NET 8
+         desktop runtime, installed by the Inno Setup installer. -->
+    <SelfContained>false</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+</Project>

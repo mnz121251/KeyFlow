@@ -1,0 +1,8 @@
+<Application x:Class="KeyFlow.Settings.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+  <Application.Resources>
+    <!-- v1: minimal resources. Full theme dictionaries land in Phase 4. -->
+  </Application.Resources>
+</Application>

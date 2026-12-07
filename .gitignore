@@ -1,0 +1,9 @@
+# Build artefacts — never ship these.
+__pycache__/
+*.pyc
+bin/
+obj/
+*.exe
+*.dll
+release/
+*.tmp

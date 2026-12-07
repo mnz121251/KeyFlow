@@ -1,0 +1,56 @@
+<Window x:Class="KeyFlow.Settings.AiAssistantPanel"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KeyFlow AI Assistant" Width="480" Height="600"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize">
+  <!--
+    KeyFlow AI assistant panel — Phase 7, Milestone 6.
+    Opens from the global shortcut (default Ctrl+Shift+A, set on the
+    Shortcuts page) or from the AI page's "Open assistant panel"
+    button. It is a normal window: the user pastes text here (the
+    panel starts with the current clipboard text, if any), picks an
+    action, and chooses offline or external.
+    External sends are gated twice: the request is prepared and
+    shown with its full disclosure first, and it is sent ONLY after
+    the user ticks the approval checkbox and presses Send. The API
+    key is read from DPAPI storage and never shown.
+    Nothing on this panel types into other apps — that is the TSF
+    service's job. "Copy result" puts the result on the clipboard
+    for the user to paste where they want it.
+  -->
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="16">
+      <TextBlock Text="AI Assistant" FontSize="20" FontWeight="Bold" Margin="0,0,0,8"/>
+      <TextBlock Text="Paste your text below (the panel starts with the current clipboard text, if any). Nothing is sent anywhere until you approve it — the offline actions never send anything at all."
+                 TextWrapping="Wrap" Foreground="#666666" Margin="0,0,0,12"/>
+      <TextBox x:Name="AiPanelInputBox" Height="120" TextWrapping="Wrap"
+               AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8"/>
+      <TextBlock Text="Action:" Margin="0,0,0,4"/>
+      <ComboBox x:Name="AiPanelActionBox" Width="240" HorizontalAlignment="Left" Margin="0,0,0,12">
+        <ComboBoxItem Content="Grammar fix" Tag="grammar" IsSelected="True"/>
+        <ComboBoxItem Content="Rewrite (tone in settings)" Tag="rewrite"/>
+        <ComboBoxItem Content="Summarise" Tag="summarise"/>
+        <ComboBoxItem Content="Expand" Tag="expand"/>
+        <ComboBoxItem Content="Translate Bengali → English" Tag="translate_bn_en"/>
+        <ComboBoxItem Content="Translate English → Bengali" Tag="translate_en_bn"/>
+        <ComboBoxItem Content="Draft a reply" Tag="draft"/>
+        <ComboBoxItem Content="Explain a word" Tag="explain"/>
+      </ComboBox>
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <Button x:Name="AiPanelRunOfflineButton" Content="Run offline" Width="110" Click="AiPanelRunOfflineButton_Click"/>
+        <Button x:Name="AiPanelPrepareButton" Content="Prepare external request" Width="170" Margin="8,0,0,0" Click="AiPanelPrepareButton_Click"/>
+      </StackPanel>
+      <TextBlock x:Name="AiPanelDisclosureText" TextWrapping="Wrap" Foreground="#666666" Margin="0,0,0,8"/>
+      <CheckBox x:Name="AiPanelApproveCheck" Margin="0,0,0,8"
+                Content="I understand this text will be sent to the provider above, and I approve sending it."/>
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <Button x:Name="AiPanelSendButton" Content="Send (approved only)" Width="150" Click="AiPanelSendButton_Click"/>
+        <Button x:Name="AiPanelCopyButton" Content="Copy result" Width="100" Margin="8,0,0,0" Click="AiPanelCopyButton_Click"/>
+        <Button x:Name="AiPanelCloseButton" Content="Close" Width="70" Margin="8,0,0,0" Click="AiPanelCloseButton_Click"/>
+      </StackPanel>
+      <TextBlock Text="Result:" Margin="0,8,0,4"/>
+      <TextBlock x:Name="AiPanelResultText" TextWrapping="Wrap" Margin="0,0,0,8"/>
+      <TextBlock x:Name="AiPanelStatusText" Foreground="#666666" TextWrapping="Wrap"/>
+    </StackPanel>
+  </ScrollViewer>
+</Window>
