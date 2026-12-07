@@ -13,12 +13,10 @@ jobs:
         run: |
           Expand-Archive -Path KeyFlow-1.1.0-installer-ready.zip -DestinationPath _extract -Force
           $items = Get-ChildItem _extract -Force
-          if ($items.Count -eq 1 -and $items[0].PSIsContainer) {
-            Get-ChildItem $items[0].FullName -Force | Move-Item -Destination . -Force
-          } else {
-            Get-ChildItem _extract -Force | Move-Item -Destination . -Force
-          }
-          Remove-Item _extract -Recurse -Force
+          $src = if ($items.Count -eq 1 -and $items[0].PSIsContainer) { $items[0].FullName } else { "_extract" }
+          robocopy $src . /E /MOVE /NFL /NDL /NJH /NJS
+          if ($LASTEXITCODE -ge 8) { throw "robocopy failed with exit code $LASTEXITCODE" }
+          Remove-Item _extract -Recurse -Force -ErrorAction SilentlyContinue
           if (-not (Test-Path .github/workflows/windows-build.yml)) { throw "windows-build.yml not found after extraction" }
           Get-ChildItem -Force | Select-Object -ExpandProperty Name
       - name: Commit extracted tree
