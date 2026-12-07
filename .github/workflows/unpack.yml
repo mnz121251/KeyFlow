@@ -16,6 +16,7 @@ jobs:
           $src = if ($items.Count -eq 1 -and $items[0].PSIsContainer) { $items[0].FullName } else { "_extract" }
           robocopy $src . /E /MOVE /NFL /NDL /NJH /NJS
           if ($LASTEXITCODE -ge 8) { throw "robocopy failed with exit code $LASTEXITCODE" }
+          $global:LASTEXITCODE = 0
           Remove-Item _extract -Recurse -Force -ErrorAction SilentlyContinue
           if (-not (Test-Path .github/workflows/windows-build.yml)) { throw "windows-build.yml not found after extraction" }
           Get-ChildItem -Force | Select-Object -ExpandProperty Name
@@ -27,3 +28,4 @@ jobs:
           git add -A
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) { Write-Host "No changes to commit" } else { git commit -m "Extract KeyFlow 1.1.0 project tree"; git push }
+          $global:LASTEXITCODE = 0
