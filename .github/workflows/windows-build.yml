@@ -1,0 +1,74 @@
+# KeyFlow — build the double-click installer on a Windows runner.
+#
+# What this does (Milestone 8):
+#   Checkout -> MSVC + .NET 8 + Inno Setup -> run
+#   build/build-installer.ps1 -> upload KeyFlow-Setup-1.1.0.exe
+#   as a workflow artifact.
+#
+# How to use it (no coding, no local build):
+#   1. Put the contents of the KeyFlow `project/` folder at the root
+#      of a GitHub repository (this file must end up at
+#      .github/workflows/windows-build.yml in that repo).
+#   2. On GitHub, open the repository -> Actions tab ->
+#      "Build KeyFlow installer (Windows)" -> Run workflow.
+#      (Or push a tag like v1.1.0 — a tagged push builds automatically.)
+#   3. When the run finishes green, open the run -> Artifacts ->
+#      download "KeyFlow-Setup-1.1.0" -> unzip -> double-click
+#      KeyFlow-Setup-1.1.0.exe to install. See docs/INSTALLER.md.
+#
+# Honest limits (do not remove these notes):
+#   - This builds on GitHub's Windows runner, NOT on the Linux VM
+#     where the code was written. No Setup exe is built or shipped
+#     from Linux, and no exe is included in the source zip.
+#   - The installer is UNSIGNED: no code-signing certificate is
+#     used here, so Windows SmartScreen will warn on first install
+#     ("More info" -> "Run anyway"). That is expected until a
+#     certificate is bought (PROJECT_STATUS.md, Known issue #7).
+#   - No secrets, no API keys, no credentials are used anywhere
+#     in this workflow. The build is fully public and reproducible.
+#   - The artifact is kept by GitHub for 90 days (default). After
+#     that, re-run the workflow to build a fresh installer.
+
+name: Build KeyFlow installer (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-installer:
+    name: Build KeyFlow-Setup-1.1.0.exe
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC (msbuild)
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install Inno Setup 6
+        run: choco install innosetup -y
+        shell: powershell
+
+      - name: Add Inno Setup to PATH
+        run: Add-Content $env:GITHUB_PATH 'C:\Program Files (x86)\Inno Setup 6'
+        shell: powershell
+
+      - name: Build installer (one command)
+        run: powershell -ExecutionPolicy Bypass -File build/build-installer.ps1
+        shell: powershell
+
+      - name: Upload Setup exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyFlow-Setup-1.1.0
+          path: release/KeyFlow-Setup-1.1.0.exe
+          if-no-files-found: error
