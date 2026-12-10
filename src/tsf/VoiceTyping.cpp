@@ -46,7 +46,14 @@ bool IsPunctToken(const std::wstring& tok) {
 }
 
 bool IsSentenceEnd(wchar_t ch) {
-    return ch == L'.' || ch == L'!' || ch == L'?' || ch == L'।' || ch == L'\n';
+    // Milestone 9: the dari was a raw Bengali character in a wide
+    // character literal (L'<U+0964>'), which MSVC reads as a
+    // multi-character constant (warning C4066, GitHub run #4)
+    // because the source file is UTF-8 without a BOM. The
+    // universal-character-name escape is the same code point
+    // (U+0964, DEVANAGARI DANDA) on every compiler — the same
+    // idiom TextExpansion.cpp already uses (L'\u0964').
+    return ch == L'.' || ch == L'!' || ch == L'?' || ch == L'\u0964' || ch == L'\n';
 }
 
 } // namespace
@@ -81,7 +88,7 @@ bool VoiceTypingEngine::IsAscii(const std::wstring& text) {
 
 std::wstring VoiceTypingEngine::ToLower(const std::wstring& text) {
     std::wstring out = text;
-    for (wchar_t& ch : out) ch = std::towlower(ch);
+    for (wchar_t& ch : out) ch = ::towlower(ch);
     return out;
 }
 
@@ -146,9 +153,9 @@ std::wstring VoiceTypingEngine::CapitaliseEnglish(const std::wstring& text) {
     for (size_t i = 0; i < out.size(); ++i) {
         if (IsSentenceEnd(out[i])) {
             capNext = true;
-        } else if (std::iswalpha(out[i])) {
+        } else if (::iswalpha(out[i])) {
             if (capNext) {
-                out[i] = std::towupper(out[i]);
+                out[i] = ::towupper(out[i]);
                 capNext = false;
             }
         }
@@ -213,7 +220,7 @@ VoiceOutcome VoiceTypingEngine::ProcessResult(const VoiceRecognition& result,
     }
     bool empty = true;
     for (wchar_t ch : result.text) {
-        if (!std::iswspace(ch)) { empty = false; break; }
+        if (!::iswspace(ch)) { empty = false; break; }
     }
     if (empty) {
         out.reason = L"empty recognition result";
@@ -230,7 +237,7 @@ VoiceOutcome VoiceTypingEngine::ProcessResult(const VoiceRecognition& result,
     std::wstring insert = ProcessText(result.text, bengaliMode);
     bool blank = true;
     for (wchar_t ch : insert) {
-        if (!std::iswspace(ch)) { blank = false; break; }
+        if (!::iswspace(ch)) { blank = false; break; }
     }
     if (blank) {
         out.reason = L"nothing to insert after processing";

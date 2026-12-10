@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cwctype> // ::towlower / ::towupper / ::iswupper (global, not std::)
 #include <fstream>
 #include <sstream>
 
@@ -55,7 +56,7 @@ std::wstring ToWide(const std::string& s) {
 
 std::wstring Lower(const std::wstring& s) {
     std::wstring out = s;
-    for (auto& ch : out) ch = static_cast<wchar_t>(std::towlower(ch));
+    for (auto& ch : out) ch = static_cast<wchar_t>(::towlower(ch));
     return out;
 }
 
@@ -449,8 +450,8 @@ std::wstring PhoneticEngine::CorrectEnglish(const std::wstring& word) const {
     auto it = _corrections.find(w);
     if (it == _corrections.end()) return word;
     std::wstring fixed = it->second;
-    if (!word.empty() && std::iswupper(word[0]) && !fixed.empty())
-        fixed[0] = static_cast<wchar_t>(std::towupper(fixed[0]));
+    if (!word.empty() && ::iswupper(word[0]) && !fixed.empty())
+        fixed[0] = static_cast<wchar_t>(::towupper(fixed[0]));
     return fixed;
 }
 

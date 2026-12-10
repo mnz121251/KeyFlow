@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cwctype> // ::towlower (global, not std::)
 #include <fstream>
 #include <sstream>
 
@@ -58,7 +59,7 @@ std::string ToNarrow(const std::wstring& s) {
 
 std::wstring Lower(const std::wstring& s) {
     std::wstring out = s;
-    for (auto& ch : out) ch = static_cast<wchar_t>(std::towlower(ch));
+    for (auto& ch : out) ch = static_cast<wchar_t>(::towlower(ch));
     return out;
 }
 

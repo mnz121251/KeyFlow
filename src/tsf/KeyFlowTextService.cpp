@@ -295,13 +295,37 @@ STDMETHODIMP TextService::Activate(ITfThreadMgr* pThreadMgr, TfClientId tfClient
     _pThreadMgr->AddRef();
     _tfClientId = tfClientId;
 
-    HRESULT hr = _pThreadMgr->AdviseThreadMgrEventSink(this, &_threadMgrSinkCookie);
-    if (FAILED(hr)) return hr;
+    // Milestone 9: ITfThreadMgr has no AdviseThreadMgrEventSink
+    // method (MSVC error C2039, GitHub run #4) — thread-manager
+    // events are advised through ITfSource::AdviseSink, obtained
+    // by QueryInterface on the thread manager. This is the
+    // documented TSF pattern (ITfSource::AdviseSink with
+    // IID_ITfThreadMgrEventSink); the old direct call never
+    // existed on ITfThreadMgr in the current SDK, and mingw's
+    // headers missing it was a real code bug, not a mingw gap.
+    HRESULT hr = S_OK;
+    ITfSource* pSource = nullptr;
+    hr = _pThreadMgr->QueryInterface(IID_ITfSource, (void**)&pSource);
+    if (SUCCEEDED(hr)) {
+        // `this` alone is ambiguous: TextService inherits IUnknown
+        // through four TSF interfaces, so the sink must be passed
+        // as the ITfThreadMgrEventSink subobject explicitly.
+        hr = pSource->AdviseSink(IID_ITfThreadMgrEventSink,
+                                 static_cast<ITfThreadMgrEventSink*>(this),
+                                 &_threadMgrSinkCookie);
+        pSource->Release();
+        if (FAILED(hr)) return hr;
+    } else {
+        return hr;
+    }
 
     ITfKeystrokeMgr* pKeystrokeMgr = nullptr;
     hr = _pThreadMgr->QueryInterface(IID_ITfKeystrokeMgr, (void**)&pKeystrokeMgr);
     if (SUCCEEDED(hr)) {
-        hr = pKeystrokeMgr->AdviseKeyEventSink(_tfClientId, this, TRUE, &_keyEventSinkCookie);
+        // Milestone 9: AdviseKeyEventSink takes 3 arguments in
+        // the current SDK (client id, sink, foreground flag) —
+        // no cookie (MSVC error C2660, GitHub run #4).
+        hr = pKeystrokeMgr->AdviseKeyEventSink(_tfClientId, this, TRUE);
         pKeystrokeMgr->Release();
         if (FAILED(hr)) return hr;
     }
@@ -348,17 +372,25 @@ STDMETHODIMP TextService::Deactivate() {
     if (_pThreadMgr) {
         ITfKeystrokeMgr* pKeystrokeMgr = nullptr;
         if (SUCCEEDED(_pThreadMgr->QueryInterface(IID_ITfKeystrokeMgr, (void**)&pKeystrokeMgr))) {
-            if (_keyEventSinkCookie != TF_INVALID_COOKIE)
-                pKeystrokeMgr->UnadviseKeyEventSink(_keyEventSinkCookie);
+            // Milestone 9: UnadviseKeyEventSink takes the client
+            // id, not a cookie (matches the 3-arg Advise call).
+            pKeystrokeMgr->UnadviseKeyEventSink(_tfClientId);
             pKeystrokeMgr->Release();
         }
-        if (_threadMgrSinkCookie != TF_INVALID_COOKIE)
-            _pThreadMgr->UnadviseThreadMgrEventSink(_threadMgrSinkCookie);
+        // Milestone 9: no UnadviseThreadMgrEventSink on
+        // ITfThreadMgr — unadvise through ITfSource::UnadviseSink
+        // with the cookie from AdviseSink.
+        if (_threadMgrSinkCookie != TF_INVALID_COOKIE) {
+            ITfSource* pSource = nullptr;
+            if (SUCCEEDED(_pThreadMgr->QueryInterface(IID_ITfSource, (void**)&pSource))) {
+                pSource->UnadviseSink(_threadMgrSinkCookie);
+                pSource->Release();
+            }
+        }
         _pThreadMgr->Release();
         _pThreadMgr = nullptr;
     }
     _threadMgrSinkCookie = TF_INVALID_COOKIE;
-    _keyEventSinkCookie = TF_INVALID_COOKIE;
     _tfClientId = TF_CLIENTID_NULL;
     return S_OK;
 }

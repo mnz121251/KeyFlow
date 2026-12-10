@@ -1,6 +1,6 @@
 # KeyFlow — PROJECT_STATUS.md
 
-Last updated: 2026-12-07 (Milestone 8 — double-click installer, v1.1.0).
+Last updated: 2026-12-10 (Milestone 9 — MSVC compile fixes, v1.1.0).
 User decision: TSF-first, not Keyman-first (2026-12-07 07:17 Dhaka).
 Target: Windows 10 64-bit.
 
@@ -393,11 +393,63 @@ printed PASS lines / check summaries (0 failures in every suite).
 | mingw cross-compile | All 13 TSF sources rc=0 except the service (exactly the same 3 known header gaps — verified same error lines as Milestones 3–7); DpapiCrypto: the 1 known mingw-only `#pragma comment` warning. No new errors, no new bugs. |
 | Release zip | VERIFIED ON LINUX | `~/workspace/keyflow/KeyFlow-1.1.0-installer-ready.zip` — 305K, 115 entries, full `project/` tree (96 files, `__pycache__` / `.pyc` excluded, 0 such entries in the listing), including the new installer automation, verified with `unzip -l`. The older `KeyFlow-1.1.0-source.zip` was NOT overwritten. |
 
+## Milestone 9 — what was done (2026-12-10, MSVC compile fixes)
+
+GitHub Actions run #4 (commit 37b6165, SDK 10.0.26100.0, VS 18)
+failed Step 1 (msbuild `KeyFlowTSF.vcxproj`) in 55 seconds with
+9 errors. Every one of them was a real code bug — including the
+3 the project had called "mingw header gaps" since Milestone 3.
+MSVC proved they were never mingw gaps: the same calls fail on
+the real SDK. All fixed in this milestone; nothing was silenced
+and no warning was suppressed.
+
+| Item | Status | Evidence |
+|---|---|---|
+| Thread-manager sink via ITfSource (errors 1–2) | CODE-COMPLETE, NOT TESTED ON WINDOWS | `KeyFlowTextService.cpp` Activate/Deactivate: `ITfThreadMgr` has no `AdviseThreadMgrEventSink` / `UnadviseThreadMgrEventSink` (C2039). The documented pattern is `QueryInterface(IID_ITfSource)` → `AdviseSink(IID_ITfThreadMgrEventSink, sink, &cookie)` / `UnadviseSink(cookie)`. The sink is passed as `static_cast<ITfThreadMgrEventSink*>(this)` — plain `this` is an ambiguous `IUnknown` base (four TSF interfaces), which mingw caught as a 10th error on re-run (fixed the same way). |
+| Key-event sink, 3-arg form (errors 3–4) | CODE-COMPLETE, NOT TESTED ON WINDOWS | `AdviseKeyEventSink` takes 3 args in the current SDK (`TfClientId`, sink, `BOOL fForeground`) — no cookie; `UnadviseKeyEventSink` takes the client id. Fixed in Activate AND Deactivate; the now-dead `_keyEventSinkCookie` field was removed from `KeyFlowTextService.h` (with a comment explaining why there is no cookie), not left as dead code that looks live. |
+| Wide-char case functions (errors 5–7) | VERIFIED ON LINUX | `std::towlower` / `std::iswupper` / `std::towupper` are not members of `std` (C2039) in `PhoneticEngine.cpp:58,452-453` and `PredictionEngine.cpp:61`. Both files now `#include <cwctype>` and use the global `::towlower` / `::iswupper` / `::towupper`. The same sweep fixed every other `std::` wide-char call in the tree the same way (`AiAssistant.cpp`, `TextExpansion.cpp`, `VoiceTyping.cpp` — 16 call sites total); a grep now finds zero `std::towlower` / `std::towupper` / `std::isw*` in `src/` or `tests/`. |
+| SAPI without ATL (error 8) | CODE-COMPLETE, NOT TESTED ON WINDOWS | `VoiceTypingWin.cpp` included `sphelper.h`, which pulls in `atlbase.h` (C1083 — ATL is not installed on the GitHub runner). Removed: token enumeration now uses the pure `sapi.h` route — `CoCreateInstance(CLSID_SpObjectTokenCategory)` → `SetId(SPCAT_RECOGNIZERS, FALSE)` → `EnumTokens(attr, nullptr, &pEnum)`. No ATL install step was added; the code compiles without ATL. `sapi.lib` stays in the vcxproj. |
+| Wide-char constant C4066 (warning) | VERIFIED ON LINUX | `VoiceTyping.cpp:49` compared a `wchar_t` against a raw Bengali danda in a wide character literal (`L'।'`), which MSVC reads as a multi-character constant because the file is UTF-8 without a BOM. Fixed with the universal-character-name escape `L'\u0964'` (U+0964, the same idiom `TextExpansion.cpp` already uses). No warning is silenced. |
+| `/utf-8` in the vcxproj (new, runtime correctness) | CODE-COMPLETE, NOT TESTED ON WINDOWS | Every source file is UTF-8, and the phonetic engine's Bengali tables are wide-string literals. Without `/utf-8` MSVC reads them in the system code page and the tables come out as mojibake at runtime even though they compile. Added `<AdditionalOptions>/utf-8</AdditionalOptions>` to both the Debug and Release `ClCompile` blocks of `KeyFlowTSF.vcxproj`. |
+| "mingw header gaps" corrected (Known issue #9) | DONE | The 3 errors Milestones 3–8 recorded as mingw header gaps were real code bugs: MSVC failed on the exact same 3 calls, and the fixed code now compiles under mingw too. The service went from 3 errors (M3–M8) → 1 error (the ambiguous-`IUnknown` base, caught by the mingw re-run) → **rc=0, 0 errors, 0 warnings** for all 14 TSF sources. The old "do NOT fix to match mingw" note was wrong for these calls and is withdrawn for them. |
+| Release zip | VERIFIED ON LINUX | `~/workspace/keyflow/KeyFlow-1.1.0-m9-fixed.zip` — full `project/` tree (96 files, `__pycache__` / `.pyc` excluded), verified with `unzip -l`. Earlier zips NOT overwritten. |
+
+### Full test re-run (Milestone 9, 2026-12-10)
+
+All suites re-run; counts are the printed PASS lines (0 failures
+in every suite). No engine logic changed except the five fixes
+above, so this is a regression re-run plus the cross-compile.
+
+| Suite | Result |
+|---|---|
+| Python phonetic | **119/119 PASS** |
+| Python prediction | **38/38 PASS** |
+| Python clipboard | **44/44 PASS** |
+| Python clipboard encryption | **10/10 PASS** |
+| Python AI | **29/29 PASS** |
+| Python AI HTTP | **21/21 PASS** |
+| Python suggestion bar | **18/18 PASS** |
+| Python text expansion | **28/28 PASS** |
+| Python statistics | **11/11 PASS** |
+| Python voice typing | **56/56 PASS** |
+| WPF `validate.py` | **PASS** (15 pages, 127 x:Names, 41 handlers) |
+| C++ phonetic (Linux) | **91/91 PASS**, no warnings |
+| C++ prediction (Linux) | **26/26 PASS**, no warnings |
+| C++ clipboard (Linux) | **29/29 PASS**, no warnings |
+| C++ clipboard monitor (Linux) | **17/17 PASS**, no warnings |
+| C++ AI (Linux) | **29/29 PASS**, no warnings |
+| C++ suggestion bar (Linux) | **18/18 PASS**, no warnings |
+| C++ text expansion (Linux) | **28/28 PASS**, no warnings |
+| C++ statistics (Linux) | **11/11 PASS**, no warnings |
+| C++ voice typing (Linux) | **37/37 PASS**, no warnings |
+| mingw cross-compile | **All 14 TSF sources rc=0, 0 errors** (DpapiCrypto: the 1 known mingw-only `#pragma comment` warning); 3 check drivers LINK to Windows `.exe` files (phonetic, voice, clipboard monitor). The service now compiles under mingw — the "3 known header gaps" no longer exist. |
+| ASCII check | `build/build-installer.ps1` is pure ASCII (7,089 bytes, 0 non-ASCII bytes, no em-dash) — the Dec 10 parse failure cannot recur from this file. |
+
 ## Features — overall status
 
 | Feature | Status |
 |---|---|
-| TSF IME proof (types in Notepad/Word/Chrome) | CODE-COMPLETE, NOT TESTED ON WINDOWS (service still uncompiled — see Known issues #9) |
+| TSF IME proof (types in Notepad/Word/Chrome) | CODE-COMPLETE, NOT TESTED ON WINDOWS (service now compiles under mingw rc=0 after Milestone 9 fixed the 9 MSVC errors from GitHub run #4 — but the MSVC build itself and any typing test are still outstanding; see Known issues #9) |
 | Bengali Avro-style phonetic input | CODE-COMPLETE, NOT TESTED ON WINDOWS (logic VERIFIED ON LINUX: Python 119/119, C++ 91/91, and both compile+link for Windows under mingw) |
 | Full Avro rule table (unseen words) | VERIFIED ON LINUX (Python 119/119, C++ 91/91); Windows runtime NOT TESTED |
 | Fuzzy taim/time handling | VERIFIED ON LINUX (Python twin + C++ driver); Windows runtime NOT TESTED |
@@ -447,16 +499,22 @@ printed PASS lines / check summaries (0 failures in every suite).
 7. **Installer is unsigned.** SmartScreen will warn on first install
    until a code-signing certificate is bought (Phase 10).
 8. **.NET 8 desktop runtime is a prerequisite**, not bundled in v1.
-9. **mingw cannot compile the TSF service (header gaps, not code
-   bugs).** `KeyFlowTextService.cpp` fails under mingw-w64 with 3
-   errors: `ITfThreadMgr::AdviseThreadMgrEventSink` /
-   `UnadviseThreadMgrEventSink` are absent from mingw's `msctf.h`,
-   and mingw's `AdviseKeyEventSink` takes 3 arguments where the
-   MSVC SDK takes 4 (with `DWORD*` cookie). All three are
-   documented MSVC SDK methods; the code keeps the MSVC forms.
-   Do NOT "fix" the code to match mingw — that would break the
-   real Windows build. Only a VS2022 + Windows SDK build settles
-   whether the service compiles. Details: `build/CROSS_COMPILE.md`.
+9. **"mingw header gaps" — CORRECTED in Milestone 9: they were
+   real code bugs.** `KeyFlowTextService.cpp` failed under mingw
+   with 3 errors, recorded since Milestone 3 as mingw header
+   gaps (`AdviseThreadMgrEventSink` / `UnadviseThreadMgrEventSink`
+   absent from mingw's `msctf.h`; mingw's `AdviseKeyEventSink`
+   takes 3 args vs MSVC's 4). GitHub Actions run #4 proved the
+   opposite: MSVC failed on the exact same 3 calls (C2039/C2660).
+   The calls never existed in that form on `ITfThreadMgr` /
+   `ITfKeystrokeMgr` in the current SDK — the correct forms are
+   `ITfSource::AdviseSink` / `UnadviseSink` and the 3-argument
+   `AdviseKeyEventSink`. Fixed in Milestone 9; the service now
+   compiles under mingw too (rc=0, all 14 TSF sources). The old
+   "do NOT fix to match mingw" note is withdrawn for these calls.
+   What the mingw build still cannot prove is the MSVC build
+   itself or any runtime behaviour — only the next GitHub run
+   settles that. Details: `build/CROSS_COMPILE.md` (Milestone 9).
 10. **The অ/ও ambiguity has no pure rule solution.** Roman `o` can
     be inherent অ or ো, and no lookahead rule distinguishes
     `kolom` (কলম) from `dokan` (দোকান) in all cases. The rule
@@ -584,17 +642,20 @@ user only installs the finished Setup exe by double-click
    artifact. Fallback: on a Windows 10 PC run
    `build/build-installer.ps1` once (see `build/WINDOWS_BUILD.md`
    Step 7). GUIDs are already in the code — Step 2 is
-   verify-only, do NOT regenerate. The portable engines and
-   `DllMain.cpp` are already proven to compile for Windows under
-   mingw (`build/CROSS_COMPILE.md`); the open question is the TSF
-   service + WPF app under MSVC/.NET.
+   verify-only, do NOT regenerate. All 14 TSF sources now
+   compile for Windows under mingw (`build/CROSS_COMPILE.md`,
+   Milestone 9); the open question is the TSF service + WPF app
+   under MSVC/.NET on the runner — the Milestone 9 fixes are
+   unproven until that run passes.
 2. Hand the user the Setup exe + `docs/INSTALLER.md` only.
    He installs by double-click and runs the acceptance checklist
    (`tests/acceptance-checklist.md`, Tests 1–6).
 3. Record results in the checklist's results log and update this file:
    move items to COMPLETE only for tests that actually passed.
-4. **Milestones 7–8 are DONE — the code is complete for final
-   delivery apart from the Windows runtime test.** All of the
+4. **Milestones 7–9 are DONE — the code is complete for final
+   delivery apart from the Windows runtime test.** Milestone 9
+   fixed the 9 MSVC errors from GitHub Actions run #4 (and the
+   service now compiles under mingw, rc=0). All of the
    prompt's features are now built: the TSF IME, prediction,
    clipboard (live monitoring + DPAPI encryption), AI assistant
    (offline + approved HTTP + panel), and voice typing (Milestone
@@ -602,7 +663,8 @@ user only installs the finished Setup exe by double-click
    (Milestone 8 — installer-ready zip
    `~/workspace/keyflow/KeyFlow-1.1.0-installer-ready.zip`).
    What remains is ONLY Windows-side work: (a) the first
-   Windows build (runner or PC) producing the Setup exe;
+   Windows build (runner or PC) producing the Setup exe — the
+   next GitHub run is the real proof for Milestone 9's fixes;
    (b) the 5-point acceptance test (Tests 1–5) plus the new
    voice items (Test 6); (c) the installer run (install /
    uninstall on Windows 10); (d) the runtime privacy audit

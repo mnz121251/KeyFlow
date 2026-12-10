@@ -52,7 +52,7 @@ std::string ToNarrow(const std::wstring& s) {
 
 std::wstring Lower(const std::wstring& s) {
     std::wstring out = s;
-    for (auto& ch : out) ch = static_cast<wchar_t>(std::towlower(ch));
+    for (auto& ch : out) ch = static_cast<wchar_t>(::towlower(ch));
     return out;
 }
 
@@ -336,13 +336,13 @@ std::wstring TextExpansion::LookupUnicode(const std::wstring& query) const {
     if (first == std::wstring::npos) return L"";
     q = q.substr(first, q.find_last_not_of(L" \t") - first + 1);
     std::wstring upper = q;
-    for (auto& ch : upper) ch = static_cast<wchar_t>(std::towupper(ch));
+    for (auto& ch : upper) ch = static_cast<wchar_t>(::towupper(ch));
     std::wstring bare = upper;
     if (bare.rfind(L"U+", 0) == 0) bare = bare.substr(2);
     if (bare.rfind(L"0X", 0) == 0) bare = bare.substr(2);
     for (auto& e : _unicode) {
         std::wstring cp = e.codepoint;
-        for (auto& ch : cp) ch = static_cast<wchar_t>(std::towupper(ch));
+        for (auto& ch : cp) ch = static_cast<wchar_t>(::towupper(ch));
         std::wstring cpBare = cp;
         if (cpBare.rfind(L"U+", 0) == 0) cpBare = cpBare.substr(2);
         if (cp == upper || cpBare == bare) return e.ch;
@@ -375,8 +375,8 @@ std::wstring TextExpansion::SmartPunctuation(const std::wstring& text, bool beng
             out.push_back(opening ? L'\u201C' : L'\u201D');
             opening = !opening;
         } else if (ch == L'\'') {
-            bool prevAlpha = i > 0 && std::iswalpha(text[i - 1]);
-            bool nextAlpha = i + 1 < text.size() && std::iswalpha(text[i + 1]);
+            bool prevAlpha = i > 0 && ::iswalpha(text[i - 1]);
+            bool nextAlpha = i + 1 < text.size() && ::iswalpha(text[i + 1]);
             out.push_back((prevAlpha && nextAlpha) ? L'\u2019' : L'\'');
         } else {
             out.push_back(ch);

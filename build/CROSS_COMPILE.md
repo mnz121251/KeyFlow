@@ -286,3 +286,93 @@ nothing regressed. All commands run from `project/` with
 
 The `.exe` files were NOT run here (no Wine in this VM) — they prove
 the code links for Windows, not that it runs correctly.
+
+## Milestone 9 (2026-12-10) — MSVC errors fixed; the "header gaps" were real bugs
+
+GitHub Actions run #4 (commit 37b6165, SDK 10.0.26100.0, VS 18)
+failed Step 1 (msbuild `KeyFlowTSF.vcxproj`) in 55 seconds with
+9 errors. Every one of them was a real code bug — including the
+3 this file had called "mingw header gaps" since Milestone 3.
+MSVC failed on the exact same 3 calls, which proves they were
+never mingw gaps: the calls never existed in that form on
+`ITfThreadMgr` / `ITfKeystrokeMgr` in the current SDK.
+
+Full re-run of every TSF source, all commands from `project/`
+with `x86_64-w64-mingw32-g++ -std=c++17 -Wall -Wextra`:
+
+| File | Result |
+|---|---|
+| `src/tsf/PhoneticEngine.cpp`, `PredictionEngine.cpp`, `ClipboardManager.cpp`, `AiAssistant.cpp`, `SuggestionBarModel.cpp`, `SuggestionBar.cpp`, `TextExpansion.cpp`, `Statistics.cpp`, `ClipboardMonitor.cpp`, `VoiceTyping.cpp`, `VoiceTypingWin.cpp`, `DllMain.cpp` (compile-only) | PASS, rc=0, no warnings — except `DpapiCrypto.cpp`: rc=0 with the 1 known mingw-only `#pragma comment` warning |
+| `src/tsf/KeyFlowTextService.cpp` (compile-only) | **PASS, rc=0, no warnings** — first time the service has ever compiled for Windows anywhere. It went from 3 errors (M3–M8) → 1 error (the ambiguous-`IUnknown` base below) → rc=0. |
+| `tests/cpp_phonetic_check.cpp` + engine → `test_phonetic.exe` | LINKS, rc=0 (91-check driver) |
+| `tests/cpp_voice_check.cpp` + VoiceTyping + PhoneticEngine → `test_voice.exe` | LINKS, rc=0 (37-check driver) |
+| `tests/cpp_clipboard_monitor_check.cpp` + ClipboardManager → `test_clip_monitor.exe` | LINKS, rc=0 (17-check driver) |
+
+The `.exe` files were NOT run here (no Wine in this VM) — they
+prove the code links for Windows, not that it runs correctly.
+The MSVC build itself is still unproven: only the next GitHub
+run settles that.
+
+### Real bugs found and fixed by this attempt
+
+16. **Thread-manager sink via `ITfSource` (MSVC C2039 x2).**
+    `ITfThreadMgr::AdviseThreadMgrEventSink` /
+    `UnadviseThreadMgrEventSink` do not exist. The documented
+    pattern is `QueryInterface(IID_ITfSource)` then
+    `AdviseSink(IID_ITfThreadMgrEventSink, sink, &cookie)` and
+    `UnadviseSink(cookie)` in `Deactivate`. This was the first
+    of the "3 mingw header gaps" — it was a code bug all along.
+17. **Key-event sink takes 3 arguments (MSVC C2660 x2).**
+    `AdviseKeyEventSink(TfClientId, ITfKeyEventSink*, BOOL)` —
+    no cookie; `UnadviseKeyEventSink` takes the client id.
+    Fixed in `Activate` and `Deactivate`; the dead
+    `_keyEventSinkCookie` field was removed from the header.
+    This was the second "mingw header gap".
+18. **`std::towlower` / `std::iswupper` / `std::towupper` are
+    not members of `std` (MSVC C2039 x3).** `PhoneticEngine.cpp`
+    and `PredictionEngine.cpp` had no `<cwctype>` include at
+    all. Both now include it and use the global `::towlower` /
+    `::iswupper` / `::towupper`. The same sweep converted every
+    other `std::` wide-char call in the tree
+    (`AiAssistant.cpp`, `TextExpansion.cpp`, `VoiceTyping.cpp` —
+    16 call sites total); a grep now finds zero `std::towlower`
+    / `std::towupper` / `std::isw*` in `src/` or `tests/`.
+19. **`sphelper.h` pulls in ATL (MSVC C1083).** `VoiceTypingWin.cpp`
+    included it for `SpEnumTokens`; ATL (`atlbase.h`) is not
+    installed on the GitHub runner. Token enumeration now uses
+    only `sapi.h`: `CoCreateInstance(CLSID_SpObjectTokenCategory)`
+    → `SetId(SPCAT_RECOGNIZERS, FALSE)` →
+    `EnumTokens(attr, nullptr, &pEnum)`. No ATL install step.
+    `sapi.lib` stays in the vcxproj.
+20. **Wide-character constant C4066.** `VoiceTyping.cpp:49`
+    compared a `wchar_t` against a raw Bengali danda in a wide
+    character literal (`L'।'`), which MSVC reads as a
+    multi-character constant (the file is UTF-8 without a BOM).
+    Fixed with `L'\u0964'`, the same idiom `TextExpansion.cpp`
+    already uses. No warning silenced.
+21. **Ambiguous `IUnknown` base (found by the mingw re-run).**
+    After fix #16, mingw failed with one new error: `this` is
+    ambiguous because `TextService` inherits `IUnknown`
+    through four TSF interfaces. The sink is now passed as
+    `static_cast<ITfThreadMgrEventSink*>(this)`. This is the
+    kind of error the cross-compile exists to catch before the
+    Windows build — it would also have failed on MSVC.
+22. **`/utf-8` added to the vcxproj (runtime correctness).**
+    Every source file is UTF-8 and the phonetic engine's
+    Bengali tables are wide-string literals; without `/utf-8`
+    MSVC reads them in the system code page and the tables
+    come out as mojibake at runtime even though they compile.
+    Added to both the Debug and Release `ClCompile` blocks.
+
+### Correction to the Milestone 3–8 record
+
+The "Remaining errors — mingw header gaps, NOT code bugs"
+section above is wrong for the 3 service errors and is
+withdrawn for them: MSVC failed on the identical calls, and
+the fixed code compiles under mingw too. The lesson recorded
+here: a call missing from mingw's headers is not proof the
+call exists in the SDK — check the documented interface
+(`ITfSource`, the 3-arg key-event sink) instead of assuming
+the SDK has the method. The service now compiles under mingw
+(rc=0); the WPF app still needs .NET, and no Windows runtime
+test has happened yet.

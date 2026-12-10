@@ -297,3 +297,33 @@ service wiring — with the Windows runtime test still outstanding.
   the AI HTTP client, but the audio-upload path is not
   implemented — even an approved request sends nothing, and says
   so. Full design, tests and limits: `docs/VOICE_TYPING.md`.
+
+## 12. Milestone 9 (2026-12-10) — TSF sink registration, corrected
+
+GitHub Actions run #4 proved the 3 errors Milestones 3–8 had
+recorded as "mingw header gaps" were real code bugs: MSVC
+failed on the exact same calls. The correct sink pattern,
+now in `KeyFlowTextService.cpp`:
+
+- Thread-manager events: `QueryInterface(IID_ITfSource)` on
+  the thread manager, then `AdviseSink(IID_ITfThreadMgrEventSink,
+  static_cast<ITfThreadMgrEventSink*>(this), &cookie)` on
+  Activate and `UnadviseSink(cookie)` on Deactivate. There is
+  no `AdviseThreadMgrEventSink` method on `ITfThreadMgr`.
+  (Plain `this` does not compile here — the service inherits
+  `IUnknown` through four TSF interfaces, so the sink must be
+  passed as the `ITfThreadMgrEventSink` subobject.)
+- Key events: `AdviseKeyEventSink(clientId, sink, TRUE)` —
+  three arguments, no cookie — and `UnadviseKeyEventSink
+  (clientId)` on Deactivate. No cookie field is kept.
+
+Two more Milestone 9 rules recorded here because they will
+bite again otherwise: wide-char case functions are the
+*global* `::towlower` / `::towupper` / `::isw*` from
+`<cwctype>`, never `std::`; and SAPI token enumeration must
+not use `sphelper.h` (it drags in ATL, which the GitHub
+runner does not install) — use `ISpObjectTokenCategory`
+from `sapi.h` only. The project also now builds with
+`/utf-8`, because every source file is UTF-8 and the Bengali
+tables are wide-string literals: without it MSVC would
+decode them in the system code page at runtime.

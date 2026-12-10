@@ -11,15 +11,20 @@
 #include "VoiceTypingWin.h"
 
 #include <comdef.h>
-#include <sphelper.h>
+// NOTE (Milestone 9): no sphelper.h — it pulls in ATL (atlbase.h),
+// which is not installed on the GitHub Actions runner and is not
+// part of the plain Windows SDK install. The token enumeration
+// below uses only sapi.h (CoCreateInstance + ISpObjectTokenCategory),
+// so the code compiles without ATL. sapi.lib stays in the vcxproj.
 
 namespace KeyFlow {
 namespace {
 
 // SAPI token language attributes: Bengali is LANGID 0x0445
 // (written "445" in the token attribute), English (US) is
-// 0x0409 ("409"). SpEnumTokens matches the attribute string
-// exactly, so the values are written as the SDK documents them.
+// 0x0409 ("409"). ISpObjectTokenCategory::EnumTokens matches
+// the attribute string exactly, so the values are written as
+// the SDK documents them.
 const wchar_t* kLanguageAttribute(const std::wstring& language) {
     if (language == L"bn") return L"Language=445";
     if (language == L"en") return L"Language=409";
@@ -47,11 +52,25 @@ bool VoiceTypingWin::SetLanguage(const std::wstring& language) {
         return false;
     }
     // Enumerate installed recogniser tokens for the language.
-    // SpEnumTokens is the documented way to ask SAPI which
-    // engines exist; a missing Bengali pack means zero tokens,
-    // and that is reported, not worked around.
+    // Milestone 9: the old SpEnumTokens call is gone with
+    // sphelper.h (ATL, not installed on the runner). The pure
+    // sapi.h route is CoCreateInstance(CLSID_SpObjectTokenCategory)
+    // -> SetId(SPCAT_RECOGNIZERS) -> EnumTokens(attribute). A
+    // missing Bengali pack means zero tokens, and that is
+    // reported, not worked around.
     IEnumSpObjectTokens* pEnum = nullptr;
-    HRESULT hr = SpEnumTokens(SPCAT_RECOGNIZERS, attr, nullptr, &pEnum);
+    ISpObjectTokenCategory* pCategory = nullptr;
+    HRESULT hr = CoCreateInstance(CLSID_SpObjectTokenCategory, nullptr,
+                                  CLSCTX_INPROC_SERVER,
+                                  IID_ISpObjectTokenCategory,
+                                  reinterpret_cast<void**>(&pCategory));
+    if (SUCCEEDED(hr) && pCategory) {
+        hr = pCategory->SetId(SPCAT_RECOGNIZERS, FALSE);
+        if (SUCCEEDED(hr)) {
+            hr = pCategory->EnumTokens(attr, nullptr, &pEnum);
+        }
+        pCategory->Release();
+    }
     if (FAILED(hr) || !pEnum) {
         _lastError = L"Could not list speech recognisers (SAPI).";
         _languageAvailable = false;

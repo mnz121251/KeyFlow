@@ -5,12 +5,19 @@ Avro-style phonetic typing, fuzzy-tolerant, Gboard-like and in some
 ways more advanced. Target: **Windows 10 64-bit** (also Windows 11, no
 Windows 11-only APIs).
 
-> **Honest status (2026-12-07, Milestone 8 — double-click installer, v1.1.0):**
-> the installer path is now built — audited `keyflow.iss` (Desktop
-> shortcut, .NET 8 check, registration verification), one-command
-> `build/build-installer.ps1`, a GitHub Actions workflow that builds
-> the Setup exe on a Windows runner, and `docs/INSTALLER.md` for the
-> user (double-click, no coding) — on top of Milestone 7 (voice typing:
+> **Honest status (2026-12-10, Milestone 9 — MSVC compile fixes, v1.1.0):**
+> GitHub Actions run #4 failed the MSVC build in 55s with 9 errors;
+> all 9 are fixed in this milestone (thread-manager sink through
+> `ITfSource::AdviseSink`, 3-argument `AdviseKeyEventSink`, global
+> `::towlower`/`::towupper`/`::isw*`, SAPI token enumeration without
+> ATL/`sphelper.h`, the `L'\u0964'` wide-char fix, plus `/utf-8` in
+> the project so the Bengali tables decode correctly). The 3 errors
+> Milestones 3–8 called "mingw header gaps" were real code bugs —
+> MSVC failed on the same calls, and the fixed service now compiles
+> under mingw too (rc=0, all 14 TSF sources). On top of Milestone 8
+> (double-click installer: audited `keyflow.iss`, one-command
+> `build/build-installer.ps1`, GitHub Actions workflow, and
+> `docs/INSTALLER.md` for the user) and Milestone 7 (voice typing:
 > Windows built-in speech recognition (SAPI) behind a portable pipeline,
 > push-to-talk on Ctrl+Shift+D, sensitive-field guard, spoken punctuation,
 > cloud speech prepared but not sending), Milestone 6 (live clipboard
@@ -31,14 +38,15 @@ Windows 11-only APIs).
 > PASS; expansion — Python 28/28 PASS, C++ 28/28 PASS; statistics —
 > Python 11/11 PASS, C++ 11/11 PASS; voice typing — Python 56/56
 > PASS, C++ 37/37 PASS; WPF XAML/name validation PASS (15 pages,
-> 127 x:Names, 41 handlers). What IS verified for Windows: all TSF
-> sources compile under mingw-w64 for Windows x64 (see
+> 127 x:Names, 41 handlers). What IS verified for Windows: all 14
+> TSF sources compile under mingw-w64 for Windows x64 (rc=0, see
 > `build/CROSS_COMPILE.md`) — that attempt also found and fixed
 > 8 real bugs in the TSF service in Milestone 3, 2 more in Milestone
-> 4, 2 more in Milestone 5, and 1 more in Milestone 6 (the
-> `std::ifstream` wide-path bug). What is NOT verified: the TSF
-> service itself (mingw's headers lack 3 TSF methods, so it needs a
-> real MSVC + Windows SDK build) and the WPF app (no .NET SDK here),
+> 4, 2 more in Milestone 5, 1 more in Milestone 6 (the
+> `std::ifstream` wide-path bug), and the ambiguous-`IUnknown`
+> base in Milestone 9. What is NOT verified: the MSVC build
+> itself (the Milestone 9 fixes are unproven until the next
+> GitHub run passes) and the WPF app (no .NET SDK here),
 > nothing has been typed in a real Windows app yet, and no live
 > microphone has ever been run against the voice backend. See
 > `PROJECT_STATUS.md` for the per-feature status and

@@ -7,7 +7,7 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cwctype> // std::towlower / std::towupper
+#include <cwctype> // ::towlower / ::towupper
 #include <stdexcept>
 
 namespace KeyFlow {
@@ -15,7 +15,7 @@ namespace {
 
 std::wstring Lower(const std::wstring& s) {
     std::wstring out = s;
-    for (auto& ch : out) ch = static_cast<wchar_t>(std::towlower(ch));
+    for (auto& ch : out) ch = static_cast<wchar_t>(::towlower(ch));
     return out;
 }
 
@@ -33,7 +33,7 @@ bool IsAlpha(wchar_t c) {
 std::wstring CapitalizeFirst(const std::wstring& s) {
     if (s.empty()) return s;
     std::wstring out = s;
-    if (IsAlpha(out[0])) out[0] = static_cast<wchar_t>(std::towupper(out[0]));
+    if (IsAlpha(out[0])) out[0] = static_cast<wchar_t>(::towupper(out[0]));
     return out;
 }
 
@@ -140,7 +140,7 @@ std::wstring AiAssistant::CapitalizeSentences(const std::wstring& text) {
     bool cap = true;
     for (size_t i = 0; i < out.size(); ++i) {
         if (cap && IsAlpha(out[i])) {
-            out[i] = static_cast<wchar_t>(std::towupper(out[i]));
+            out[i] = static_cast<wchar_t>(::towupper(out[i]));
             cap = false;
         }
         if (out[i] == L'.' || out[i] == L'!' || out[i] == L'?') cap = true;
@@ -346,7 +346,7 @@ AiResult AiAssistant::Expand(const std::wstring& text) const {
             core.pop_back();
         std::wstring restated = core;
         if (!restated.empty() && IsAlpha(restated[0]))
-            restated[0] = static_cast<wchar_t>(std::towlower(restated[0]));
+            restated[0] = static_cast<wchar_t>(::towlower(restated[0]));
         if (k > 0) out += L" ";
         out += s + L" — that is, " + restated + L".";
     }

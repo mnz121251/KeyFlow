@@ -1,10 +1,61 @@
-# KeyFlow 1.1.0 — Release Notes (2026-12-07)
+# KeyFlow 1.1.0 — Release Notes (2026-12-10)
 
 Voice typing milestone (Milestone 7) + double-click installer
-milestone (Milestone 8). This is the complete source release of
-the KeyFlow native TSF keyboard for Windows 10 64-bit, with
-voice typing added on top of the 1.0.0 release (Milestone 6)
-and the installer automation added on top of that (Milestone 8).
+milestone (Milestone 8) + MSVC compile fixes (Milestone 9).
+This is the complete source release of the KeyFlow native TSF
+keyboard for Windows 10 64-bit, with voice typing added on top
+of the 1.0.0 release (Milestone 6), the installer automation
+added on top of that (Milestone 8), and the MSVC build errors
+fixed on top of that (Milestone 9).
+
+## What is new in Milestone 9 — MSVC compile fixes
+
+GitHub Actions run #4 (commit 37b6165, SDK 10.0.26100.0, VS 18)
+failed Step 1 (msbuild `KeyFlowTSF.vcxproj`) in 55 seconds with
+9 errors. All 9 are fixed here; nothing was silenced:
+
+- **Thread-manager sink through `ITfSource`** (2 errors):
+  `ITfThreadMgr` has no `AdviseThreadMgrEventSink` /
+  `UnadviseThreadMgrEventSink` — the sink is now advised with
+  `ITfSource::AdviseSink(IID_ITfThreadMgrEventSink, ...)` and
+  unadvised with `UnadviseSink(cookie)`. The sink is passed as
+  `static_cast<ITfThreadMgrEventSink*>(this)` (plain `this` is
+  an ambiguous `IUnknown` base — the mingw re-run caught that
+  as a 10th error).
+- **Key-event sink, 3-argument form** (2 errors):
+  `AdviseKeyEventSink` takes `(clientId, sink, foreground)` —
+  no cookie; `UnadviseKeyEventSink` takes the client id. The
+  dead `_keyEventSinkCookie` field was removed, not left lying
+  around.
+- **Wide-char case functions** (3 errors): `std::towlower` /
+  `std::iswupper` / `std::towupper` are not members of `std`.
+  `PhoneticEngine.cpp` and `PredictionEngine.cpp` now include
+  `<cwctype>` and use the global `::towlower` / `::iswupper` /
+  `::towupper`; the same sweep fixed every other `std::` wide
+  char call in the tree (`AiAssistant.cpp`, `TextExpansion.cpp`,
+  `VoiceTyping.cpp`).
+- **SAPI without ATL** (1 error): `sphelper.h` pulls in
+  `atlbase.h`, which is not installed on the GitHub runner.
+  Token enumeration now uses only `sapi.h`
+  (`CoCreateInstance(CLSID_SpObjectTokenCategory)` →
+  `SetId(SPCAT_RECOGNIZERS)` → `EnumTokens`). No ATL install
+  step; `sapi.lib` stays in the project.
+- **Wide-char constant** (1 warning): the dari in
+  `VoiceTyping.cpp:49` was a raw Bengali character in a wide
+  character literal (`L'।'`), which MSVC reads as a
+  multi-character constant. It is now `L'\u0964'`.
+- **`/utf-8` in the project** (runtime correctness, new): all
+  source files are UTF-8 and the phonetic engine's Bengali
+  tables are wide-string literals — without `/utf-8` MSVC
+  would decode them in the system code page and the tables
+  would come out as mojibake at runtime even though they
+  compile. Added to both Debug and Release in
+  `KeyFlowTSF.vcxproj`.
+- **Honest correction:** the 3 errors Milestones 3–8 called
+  "mingw header gaps" were real code bugs — MSVC failed on the
+  exact same calls, and the fixed service now compiles under
+  mingw too (rc=0, all 14 TSF sources). The next GitHub run is
+  the real proof; nothing here is marked COMPLETE.
 
 ## What is new in Milestone 8 — double-click installer
 
@@ -144,11 +195,13 @@ All portable logic was actually run here; exact counts are in
 - WPF validation (`src/app/validate.py`): PASS — 15 pages,
   127 `x:Name`s, 41 event handlers, 50 settings properties
   checked (44 from 1.0.0 + the 6 new voice properties).
-- mingw-w64 cross-compile: all TSF sources compile for Windows
-  x64 (rc=0, no warnings) except the service itself, which
-  fails with exactly the 3 known mingw header gaps (see below).
-  The voice SAPI wrapper cross-compiles too; two design flaws in
-  its first draft were caught on re-read before compiling (see
+- mingw-w64 cross-compile (Milestone 9): **all 14 TSF sources
+  compile for Windows x64 (rc=0, no warnings)** — including the
+  service, which Milestones 3–8 recorded as failing with 3
+  "mingw header gaps". Those were real code bugs; the Milestone
+  9 fixes compile under mingw too. The voice SAPI wrapper
+  cross-compiles too; two design flaws in its first draft were
+  caught on re-read before compiling (see
   `docs/VOICE_TYPING.md`).
 
 ## What remains UNTESTED on Windows (honest list)
@@ -158,12 +211,10 @@ requires the 5-point acceptance test on a real Windows 10 PC
 (`tests/acceptance-checklist.md`):
 
 1. **MSVC build**: the TSF service and the WPF app have never
-   been compiled with MSVC / .NET. The service fails under
-   mingw with exactly 3 header-gap errors
-   (`AdviseThreadMgrEventSink` / `UnadviseThreadMgrEventSink`
-   missing from mingw's `msctf.h`; mingw's `AdviseKeyEventSink`
-   takes 3 args vs MSVC's 4). The code keeps the documented
-   MSVC forms — only a VS2022 + Windows SDK build settles it.
+   been compiled with MSVC / .NET. GitHub run #4 failed the
+   MSVC build with 9 errors; Milestone 9 fixed all 9, and the
+   fixed service now compiles under mingw (rc=0) — but only
+   the next GitHub run proves the MSVC build passes.
 2. **Acceptance test in Notepad / Word / Chrome**: typing,
    backspace, cursor, selection, mid-sentence language switch,
    reopen-apps stability, clean uninstall.

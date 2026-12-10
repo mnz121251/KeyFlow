@@ -49,6 +49,12 @@
       <PreprocessorDefinitions>_DEBUG;KEYFLOW_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
+      <!-- Milestone 9: /utf-8 — every source file in this project
+           is UTF-8 (Bengali wide-string literals throughout the
+           phonetic engine). Without it MSVC reads the files in the
+           system code page and the Bengali tables come out as
+           mojibake at runtime, even though they compile. -->
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -64,6 +70,9 @@
       <PreprocessorDefinitions>NDEBUG;KEYFLOW_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
+      <!-- Milestone 9: /utf-8 (see the Debug block above) — the
+           Bengali wide-string literals are UTF-8 in the source. -->
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>

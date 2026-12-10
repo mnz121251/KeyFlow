@@ -285,7 +285,11 @@ private:
     ITfThreadMgr* _pThreadMgr = nullptr;
     TfClientId _tfClientId = TF_CLIENTID_NULL;
     DWORD _threadMgrSinkCookie = TF_INVALID_COOKIE;
-    DWORD _keyEventSinkCookie = TF_INVALID_COOKIE;
+    // No key-event-sink cookie: ITfKeystrokeMgr::AdviseKeyEventSink
+    // takes no cookie in the current SDK (3 args: client id, sink,
+    // foreground flag), and UnadviseKeyEventSink takes the client id.
+    // An earlier draft kept a _keyEventSinkCookie here; it was dead
+    // state that looked live, so it was removed in Milestone 9.
 
     ITfComposition* _pComposition = nullptr;
     ITfContext* _pContext = nullptr;
