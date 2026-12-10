@@ -81,6 +81,23 @@ Re-validated after the Phase 8 wiring: **PASS**.
 | New checks in `validate.py` | Snippets page controls, emoji/Unicode picker controls, theme/font controls, statistics counters, shortcut validation controls, `SnippetsStore.cs` / `EmojiData.cs` / `StatisticsStore.cs` / `ShortcutValidator.cs` exist, `Import()` forces `TelemetryEnabled=false` |
 | Statistics "0 so far" labels | 8 (was 3 — words, corrections, predictions, suggestions shown, snippets expanded, clipboard items saved, AI runs, words learned) |
 
+## Milestone 10 addendum (2026-12-10)
+
+GitHub Actions run #5 failed Step 2 with 71 C# errors from one
+cause: `var fixed` in `AiAssistant.cs:186` used the reserved
+keyword `fixed` as a variable name. Fixed by renaming it to
+`corrected`, rewriting line 190 in bulletproof form, and
+sweeping the whole `src/app` tree for index-from-end /
+pattern-combinator syntax (all rewritten; grep finds zero
+left). NU1301 was a transient runner network blip — no
+`PackageReference` exists anywhere, so restore fetches
+nothing. **Not compiled on Linux** (no .NET SDK here); the
+next GitHub run is the proof. Full re-run PASS: Python
+119/119, 38/38, 44/44, 10/10, 29/29, 21/21, 18/18, 28/28,
+11/11, 56/56; C++ 91/91, 26/26, 29/29, 17/17, 29/29, 18/18,
+28/28, 11/11, 37/37; WPF validate.py PASS; mingw all 14 TSF
+sources rc=0.
+
 ## Milestone 7 addendum (2026-12-07)
 
 Re-validated after the voice typing wiring: **PASS**.

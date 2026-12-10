@@ -115,7 +115,7 @@ public partial class MainWindow : Window
         var parts = shortcut.Split('+', StringSplitOptions.RemoveEmptyEntries)
                             .Select(p => p.Trim()).ToArray();
         if (parts.Length < 2) return false;
-        foreach (var mod in parts[..^1])
+        foreach (var mod in parts.Take(parts.Length - 1))
         {
             modifiers |= mod.ToLowerInvariant() switch
             {
@@ -126,7 +126,7 @@ public partial class MainWindow : Window
                 _ => 0u,
             };
         }
-        var key = parts[^1];
+        var key = parts[parts.Length - 1];
         if (key.Length == 1 && char.IsLetterOrDigit(key[0]))
         {
             vk = (uint)char.ToUpperInvariant(key[0]);
@@ -295,7 +295,7 @@ public partial class MainWindow : Window
     {
         foreach (var v in values)
             if (!string.IsNullOrWhiteSpace(v)) return v.Trim();
-        return values.Length > 0 ? values[^1] : "";
+        return values.Length > 0 ? values[values.Length - 1] : "";
     }
 
     private static void SelectByTag(ComboBox box, string tag)

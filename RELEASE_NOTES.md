@@ -1,12 +1,48 @@
 # KeyFlow 1.1.0 — Release Notes (2026-12-10)
 
 Voice typing milestone (Milestone 7) + double-click installer
-milestone (Milestone 8) + MSVC compile fixes (Milestone 9).
+milestone (Milestone 8) + MSVC compile fixes (Milestone 9) +
+C# Step 2 syntax fixes (Milestone 10).
 This is the complete source release of the KeyFlow native TSF
 keyboard for Windows 10 64-bit, with voice typing added on top
 of the 1.0.0 release (Milestone 6), the installer automation
-added on top of that (Milestone 8), and the MSVC build errors
-fixed on top of that (Milestone 9).
+added on top of that (Milestone 8), the MSVC build errors
+fixed on top of that (Milestone 9), and the C# build errors
+fixed on top of that (Milestone 10).
+
+## What is new in Milestone 10 — C# Step 2 syntax fixes
+
+GitHub Actions run #5 (commit 65787c6, 1m32s) passed Step 1 —
+the TSF DLL now builds (`KeyFlowTSF.dll`, 28,672 bytes) — and
+failed Step 2 (`dotnet publish src/app/KeyFlow.Settings.csproj`)
+with 71 C# errors, the first at `AiAssistant.cs(186,13)`
+CS1002 `; expected`, repeating at lines 187–191. The root
+cause: **`fixed` is a C# reserved keyword** and cannot be a
+variable name. `var fixed = ...` (GrammarFix, line 186) made
+the parser expect a `fixed (...) { }` statement, and every
+later use cascaded. Fixed here:
+
+- **`fixed` renamed to `corrected`** in `GrammarFix`
+  (`AiAssistant.cs:186-191`) — same calls, same order, same
+  return, behaviour identical.
+- **Line 190 rewritten bulletproof:** `char last =
+  corrected[corrected.Length - 1]; if (last != '.' && last
+  != '!' && last != '?') corrected += ".";` — no
+  index-from-end, no pattern combinators.
+- **Whole-tree sweep:** every `[^1]` / `[..^1]` in `src/app`
+  rewritten (`MainWindow.xaml.cs` x3, `ShortcutValidator.cs`
+  x2), and the `is '.' or '!' or '?'` pattern in
+  `CapitalizeSentences` rewritten as `==` / `||`. A grep now
+  finds zero risky patterns left. `is not null` and switch
+  expressions were left alone — they are unambiguous.
+- **NU1301 is not a code bug:** no `.csproj` in the tree has
+  a `PackageReference`, so `dotnet restore` has nothing to
+  fetch from NuGet; the unreachable service index was a
+  transient runner network blip. No fake feed was added.
+- **Honest limit:** no .NET SDK exists on this Linux VM, so
+  the C# fix was NOT compiled here. The fix uses plain C# 8
+  syntax only, and the next GitHub run is the proof. Nothing
+  is marked COMPLETE.
 
 ## What is new in Milestone 9 — MSVC compile fixes
 

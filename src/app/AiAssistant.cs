@@ -133,7 +133,7 @@ public static class OfflineAi
         for (var i = 0; i < chars.Length; i++)
         {
             if (cap && char.IsLetter(chars[i])) { chars[i] = char.ToUpper(chars[i]); cap = false; }
-            if (chars[i] is '.' or '!' or '?') cap = true;
+            if (chars[i] == '.' || chars[i] == '!' || chars[i] == '?') cap = true;
         }
         return new string(chars);
     }
@@ -183,12 +183,16 @@ public static class OfflineAi
             return Offline(string.Join(" ", words),
                 "Fixed locally. Nothing was sent anywhere.", provider, untranslated);
         }
-        var fixed = ReplaceWords(text, EnCorrections);
-        fixed = Regex.Replace(fixed, @"\bi\b", "I");
-        fixed = Regex.Replace(fixed, @"\s+", " ");
-        fixed = CapitalizeSentences(fixed.Trim());
-        if (fixed.Length > 0 && fixed[^1] is not '.' and not '!' and not '?') fixed += ".";
-        return Offline(fixed, "Fixed locally. Nothing was sent anywhere.", provider);
+        var corrected = ReplaceWords(text, EnCorrections);
+        corrected = Regex.Replace(corrected, @"\bi\b", "I");
+        corrected = Regex.Replace(corrected, @"\s+", " ");
+        corrected = CapitalizeSentences(corrected.Trim());
+        if (corrected.Length > 0)
+        {
+            char last = corrected[corrected.Length - 1];
+            if (last != '.' && last != '!' && last != '?') corrected += ".";
+        }
+        return Offline(corrected, "Fixed locally. Nothing was sent anywhere.", provider);
     }
 
     public static AiResult Rewrite(string text, string tone, string provider)

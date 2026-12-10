@@ -376,3 +376,15 @@ call exists in the SDK — check the documented interface
 the SDK has the method. The service now compiles under mingw
 (rc=0); the WPF app still needs .NET, and no Windows runtime
 test has happened yet.
+
+## Milestone 10 (2026-12-10) — C# fixes, no C++ change
+
+No C++ code changed in this milestone (C# syntax fixes only),
+so this is a re-run of the full cross-compile to prove nothing
+regressed. All commands run from `project/` with
+`x86_64-w64-mingw32-g++ -std=c++17 -Wall -Wextra`.
+
+| File | Result |
+|---|---|
+| All 14 TSF sources (compile-only) | PASS, rc=0, 0 errors — except `DpapiCrypto.cpp`: rc=0 with the 1 known mingw-only `#pragma comment` warning |
+| Linux C++ drivers (g++, `-Wall -Wextra`, no warnings) | phonetic 91/91, prediction 26/26, clipboard 29/29, clipboard monitor 17/17, AI 29/29, suggestion 18/18, expansion 28/28, statistics 11/11, voice 37/37 — all 0 failures |

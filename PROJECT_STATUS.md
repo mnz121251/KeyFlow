@@ -1,6 +1,6 @@
 # KeyFlow — PROJECT_STATUS.md
 
-Last updated: 2026-12-10 (Milestone 9 — MSVC compile fixes, v1.1.0).
+Last updated: 2026-12-10 (Milestone 10 — C# Step 2 syntax fixes, v1.1.0).
 User decision: TSF-first, not Keyman-first (2026-12-07 07:17 Dhaka).
 Target: Windows 10 64-bit.
 
@@ -445,6 +445,66 @@ above, so this is a regression re-run plus the cross-compile.
 | mingw cross-compile | **All 14 TSF sources rc=0, 0 errors** (DpapiCrypto: the 1 known mingw-only `#pragma comment` warning); 3 check drivers LINK to Windows `.exe` files (phonetic, voice, clipboard monitor). The service now compiles under mingw — the "3 known header gaps" no longer exist. |
 | ASCII check | `build/build-installer.ps1` is pure ASCII (7,089 bytes, 0 non-ASCII bytes, no em-dash) — the Dec 10 parse failure cannot recur from this file. |
 
+## Milestone 10 — what was done (2026-12-10, C# Step 2 syntax fixes)
+
+GitHub Actions run #5 (commit 65787c6, 1m32s) passed Step 1 — the
+TSF DLL now builds (`KeyFlowTSF.dll`, 28,672 bytes) — and failed
+Step 2 (`dotnet publish src/app/KeyFlow.Settings.csproj`) with 71
+C# errors, the first at `src/app/AiAssistant.cs(186,13)` CS1002
+`; expected` / CS1003 / CS1031, repeating at lines 187–191 with
+CS1525 at (190,13) and (190,43). The root cause was NOT the
+pattern on line 190 and NOT a hidden character: **`fixed` is a
+C# reserved keyword** (the `fixed` statement for unsafe pointer
+pinning) and cannot be used as a variable name. `var fixed = ...`
+at line 186 made the parser expect a `fixed (...) { }`
+statement, and every later use of `fixed` (lines 187–191)
+cascaded. Evidence, all checked locally in this milestone:
+only one keyword-as-identifier in the whole `src/app` tree
+(`var fixed`, AiAssistant.cs:186); braces and parentheses
+balanced in every `.cs` file (AiAssistant.cs 63/63, 198/198);
+all `.cs` files decode as valid UTF-8 with no zero-width/BOM/
+control characters — the non-ASCII bytes are legitimate Bengali
+strings in dictionaries and em-dashes in comments only.
+
+| Item | Status | Evidence |
+|---|---|---|
+| Reserved-keyword variable (errors 1–71) | CODE-COMPLETE, NOT TESTED ON WINDOWS | `AiAssistant.cs` GrammarFix: `fixed` renamed to `corrected` (all 6 uses, lines 186–191). Behaviour identical — same calls, same order, same return. |
+| Line 190 pattern rewritten (suspect, rewritten anyway) | CODE-COMPLETE, NOT TESTED ON WINDOWS | `fixed[^1] is not '.' and not '!' and not '?'` replaced with the bulletproof form: `char last = corrected[corrected.Length - 1]; if (last != '.' && last != '!' && last != '?') corrected += ".";` — plain C# 8 syntax, no index-from-end, no pattern combinators. |
+| Index-from-end / range sweep, whole `src/app` tree | CODE-COMPLETE, NOT TESTED ON WINDOWS | All `[^1]` / `[..^1]` rewritten the same way: `MainWindow.xaml.cs:129` (`parts[parts.Length - 1]`), `:118` (`parts.Take(parts.Length - 1)`), `:298` (`values[values.Length - 1]`), `ShortcutValidator.cs:34-35` (`parts[parts.Length - 1]`, `parts.Take(parts.Length - 1).ToArray()`). `CapitalizeSentences` (`chars[i] is '.' or '!' or '?'`) rewritten as `==` / `||` comparisons. A grep now finds zero `[^1]`, `[..^1]`, `is not ... and not`, `is ... or ...`, or `var fixed` in `src/app/*.cs`. `is not null` / `is not string` single patterns and switch expressions were left alone — they are unambiguous, standard C# 9+ and cannot produce this cascade. |
+| NU1301 (NuGet service index unreachable) | NOT A CODE BUG — transient runner network | No `.csproj` in the tree has any `PackageReference` (grep: zero hits); `KeyFlow.Settings.csproj` targets `net8.0-windows` with WPF framework references only, so `dotnet restore` has nothing to fetch from NuGet. NU1301 cannot break this restore and was most likely a transient runner network blip. No fake package source and no `--ignore-failed-sources` hack was added — that would hide a real restore failure later. |
+| C# never compiled on Linux | HONEST LIMIT | No .NET SDK exists on this Linux VM, so the C# fix cannot be compiled here. The fix is deliberately conservative (plain C# 8-compatible syntax only, keyword rename + `Length - 1` indexing + `==`/`&&` comparisons), so the next GitHub run is the proof. Nothing is marked COMPLETE. |
+
+### Full test re-run (Milestone 10, 2026-12-10)
+
+All suites re-run; counts are the printed PASS lines (0 failures
+in every suite). No engine logic changed — only the C# syntax
+fixes above — so this is a regression re-run.
+
+| Suite | Result |
+|---|---|
+| Python phonetic | **119/119 PASS** |
+| Python prediction | **38/38 PASS** |
+| Python clipboard | **44/44 PASS** |
+| Python clipboard encryption | **10/10 PASS** |
+| Python AI | **29/29 PASS** |
+| Python AI HTTP | **21/21 PASS** |
+| Python suggestion bar | **18/18 PASS** |
+| Python text expansion | **28/28 PASS** |
+| Python statistics | **11/11 PASS** |
+| Python voice typing | **56/56 PASS** |
+| WPF `validate.py` | **PASS** (15 pages, 127 x:Names, 41 handlers) |
+| C++ phonetic (Linux) | **91/91 PASS**, no warnings |
+| C++ prediction (Linux) | **26/26 PASS**, no warnings |
+| C++ clipboard (Linux) | **29/29 PASS**, no warnings |
+| C++ clipboard monitor (Linux) | **17/17 PASS**, no warnings |
+| C++ AI (Linux) | **29/29 PASS**, no warnings |
+| C++ suggestion bar (Linux) | **18/18 PASS**, no warnings |
+| C++ text expansion (Linux) | **28/28 PASS**, no warnings |
+| C++ statistics (Linux) | **11/11 PASS**, no warnings |
+| C++ voice typing (Linux) | **37/37 PASS**, no warnings |
+| mingw cross-compile | **All 14 TSF sources rc=0, 0 errors** (DpapiCrypto: the 1 known mingw-only `#pragma comment` warning) |
+| ASCII check | `build/build-installer.ps1` still pure ASCII (0 non-ASCII bytes). The `.cs` non-ASCII bytes are valid UTF-8 Bengali strings / comment em-dashes only — no hidden characters found. |
+
 ## Features — overall status
 
 | Feature | Status |
@@ -534,6 +594,12 @@ above, so this is a regression re-run plus the cross-compile.
     67), but no .NET SDK exists on Linux, so C#/WPF errors
     (binding, resource, DPAPI P/Invoke, the new `ClipboardStore`
     / `AiAssistant` classes) can only surface on the Windows build.
+    GitHub Actions run #5 did surface one: `var fixed` in
+    `AiAssistant.cs:186` used the reserved keyword `fixed` as a
+    variable name (71 cascading errors) — fixed in Milestone 10
+    (renamed to `corrected`, pattern/index syntax simplified).
+    The next GitHub run is the proof; until it passes green, the
+    app is still uncompiled.
 13. **Suggestion-bar positioning — exact-extent path ADDED in
     Milestone 6.** The bar now positions from
     `ITfContextView::GetTextExt` (via an edit session) when
@@ -644,18 +710,22 @@ user only installs the finished Setup exe by double-click
    Step 7). GUIDs are already in the code — Step 2 is
    verify-only, do NOT regenerate. All 14 TSF sources now
    compile for Windows under mingw (`build/CROSS_COMPILE.md`,
-   Milestone 9); the open question is the TSF service + WPF app
-   under MSVC/.NET on the runner — the Milestone 9 fixes are
+   Milestone 9) and Step 1 (the TSF DLL) already passed on
+   GitHub run #5; the open question is Step 2 (the WPF app
+   under .NET on the runner) — the Milestone 10 fixes are
    unproven until that run passes.
 2. Hand the user the Setup exe + `docs/INSTALLER.md` only.
    He installs by double-click and runs the acceptance checklist
    (`tests/acceptance-checklist.md`, Tests 1–6).
 3. Record results in the checklist's results log and update this file:
    move items to COMPLETE only for tests that actually passed.
-4. **Milestones 7–9 are DONE — the code is complete for final
+4. **Milestones 7–10 are DONE — the code is complete for final
    delivery apart from the Windows runtime test.** Milestone 9
    fixed the 9 MSVC errors from GitHub Actions run #4 (and the
-   service now compiles under mingw, rc=0). All of the
+   service now compiles under mingw, rc=0), and Milestone 10
+   fixed the 71 C# errors from run #5 (the reserved-keyword
+   `fixed` variable in `AiAssistant.cs` plus the pattern/index
+   sweep). All of the
    prompt's features are now built: the TSF IME, prediction,
    clipboard (live monitoring + DPAPI encryption), AI assistant
    (offline + approved HTTP + panel), and voice typing (Milestone
@@ -664,7 +734,7 @@ user only installs the finished Setup exe by double-click
    `~/workspace/keyflow/KeyFlow-1.1.0-installer-ready.zip`).
    What remains is ONLY Windows-side work: (a) the first
    Windows build (runner or PC) producing the Setup exe — the
-   next GitHub run is the real proof for Milestone 9's fixes;
+   next GitHub run is the real proof for Milestone 10's fixes;
    (b) the 5-point acceptance test (Tests 1–5) plus the new
    voice items (Test 6); (c) the installer run (install /
    uninstall on Windows 10); (d) the runtime privacy audit

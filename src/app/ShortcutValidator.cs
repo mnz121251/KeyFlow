@@ -31,8 +31,8 @@ public static class ShortcutValidator
         var parts = shortcut.Split('+', StringSplitOptions.RemoveEmptyEntries)
                             .Select(p => p.Trim()).ToArray();
         if (parts.Length == 0) return "Enter a shortcut.";
-        var key = parts[^1];
-        var mods = parts[..^1];
+        var key = parts[parts.Length - 1];
+        var mods = parts.Take(parts.Length - 1).ToArray();
         if (mods.Length == 0) return "Add a modifier (Ctrl, Alt or Shift) — a bare letter would steal normal typing.";
         foreach (var m in mods)
             if (!Modifiers.Contains(m)) return $"'{m}' is not a modifier. Use Ctrl, Alt, Shift or Win.";
