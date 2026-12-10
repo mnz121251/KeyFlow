@@ -91,9 +91,22 @@ Write-Host "  dotnet:  $dotnet"
 Write-Host "  iscc:    $iscc"
 
 # --- Step 1: TSF DLL ---
+# NOTE (fixed 2026-12-10): the project file asks for Windows SDK
+# 10.0.19041.0, but the GitHub windows-latest runner (VS 18) does not
+# have that old SDK installed - the build failed with MSB8036 in 40s.
+# So detect the newest SDK actually installed on this machine and
+# pass it to msbuild, instead of hard-coding 10.0.19041.0. The code
+# uses no SDK-version-specific APIs, so a newer SDK is safe.
+$sdkLib = "${env:ProgramFiles(x86)}\Windows Kits\10\Lib"
+$sdkVersion = $null
+if (Test-Path $sdkLib) {
+    $sdkVersion = @(Get-ChildItem $sdkLib -Directory | Where-Object { $_.Name -match '^10\.0\.\d+\.0$' } | Sort-Object Name -Descending | Select-Object -First 1).Name
+}
+if (-not $sdkVersion) { throw "Step 1 FAILED: no Windows SDK 10.0.x found under $sdkLib. Install a Windows SDK (see build/WINDOWS_BUILD.md Step 0)." }
+Write-Host "  Using Windows SDK: $sdkVersion"
 Invoke-Step 'Step 1: build TSF DLL (Release x64)' $msbuild @(
     "$ProjectRoot\src\tsf\KeyFlowTSF.vcxproj",
-    '/p:Configuration=Release', '/p:Platform=x64', '/nologo', '/verbosity:minimal'
+    '/p:Configuration=Release', '/p:Platform=x64', "/p:WindowsTargetPlatformVersion=$sdkVersion", '/nologo', '/verbosity:minimal'
 )
 $dll = "$ProjectRoot\src\tsf\x64\Release\KeyFlowTSF.dll"
 if (-not (Test-Path $dll)) { throw "Step 1 FAILED: msbuild reported success but $dll does not exist." }
