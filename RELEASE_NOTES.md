@@ -296,3 +296,11 @@ Run #6 failed Step 2 with 3x CS0246 in `src/app/AiHttpClient.cs`
 the file had `using System.Net.Http.Headers;` but not
 `using System.Net.Http;`. One line added. Step 1 DLL, Step 0 and
 NuGet restore all pass on run #6.
+
+
+## Milestone 12 (2026-12-10) — explicit usings
+
+Run #7 failed Step 2 with CS0103 (`Path`/`File`/`Directory` not
+found) in 5 files despite `<ImplicitUsings>enable</ImplicitUsings>`
+in the csproj. All 14 `.cs` files in `src/app` now carry explicit
+usings, so the build no longer depends on implicit usings.

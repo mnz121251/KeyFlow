@@ -1,6 +1,6 @@
 # KeyFlow — PROJECT_STATUS.md
 
-Last updated: 2026-12-10 (Milestone 11 — missing System.Net.Http using, v1.1.0).
+Last updated: 2026-12-10 (Milestone 12 — explicit usings in all C# files, v1.1.0).
 User decision: TSF-first, not Keyman-first (2026-12-07 07:17 Dhaka).
 Target: Windows 10 64-bit.
 
@@ -757,3 +757,22 @@ in code (AiAssistant.cs mentions HttpClient only in comments and
 uses the project's own AiHttpClient class). Behaviour unchanged.
 C# still not compiled on this Linux VM (no .NET SDK); the next
 GitHub run is the proof. Nothing marked COMPLETE.
+
+
+## Milestone 12 — what was done (2026-12-10, explicit usings)
+
+GitHub Actions run #7 (commit 612e70e, 1m39s) passed Step 0, Step 1
+(TSF DLL 28,672 bytes) and restore, but Step 2 failed with CS0103
+in 5 files: `Path` / `File` / `Directory` not found
+(`AiAssistant.cs`, `StatisticsStore.cs`, `ClipboardStore.cs`,
+`SnippetsStore.cs`, `Settings.cs`). The csproj has
+`<ImplicitUsings>enable</ImplicitUsings>`, and `System.IO` is in
+the default implicit set — yet the runner build did not resolve
+those types, so the code no longer relies on ImplicitUsings at
+all. Fix: every one of the 14 `.cs` files in `src/app` now carries
+explicit usings (`System`, `System.Collections.Generic`,
+`System.IO`, `System.Linq`, `System.Threading`,
+`System.Threading.Tasks`, plus each file's own specific usings),
+alphabetically sorted. No logic changed. C# still not compiled
+on this Linux VM (no .NET SDK); the next GitHub run is the proof.
+Nothing marked COMPLETE.
