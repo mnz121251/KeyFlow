@@ -65,11 +65,23 @@ Write-Host "Project root: $ProjectRoot"
 
 # --- Step 0: verify the GUIDs (verify-only — never regenerate) ---
 Write-Host "`n=== Step 0: verify GUIDs (do NOT regenerate) ===" -ForegroundColor Cyan
-$guidHits = @(Select-String -Path "$ProjectRoot\src\tsf\KeyFlowTextService.h", "$ProjectRoot\src\tsf\DllMain.cpp" -Pattern $ExpectedGuid -SimpleMatch).Count
-if ($guidHits -lt 2) {
-    throw "GUID check FAILED: class GUID $ExpectedGuid was not found in both KeyFlowTextService.h and DllMain.cpp. Stop — do not rebuild with different GUIDs (see build/WINDOWS_BUILD.md Step 2)."
+# NOTE (fixed 2026-12-08): the old check searched BOTH files for the
+# literal GUID string and required 2 hits — but DllMain.cpp never
+# contains the literal string, it uses the CLSID_KeyFlowTextService
+# symbol defined in the header. So the old check failed on every run
+# at Step 0, before any compiling started (that is why the GitHub
+# builds died in ~25 seconds). The check below tests what is actually
+# true: the literal GUID is defined in the header, and DllMain.cpp
+# uses that CLSID symbol. GUIDs are still never regenerated here.
+$headerHasGuid = @(Select-String -Path "$ProjectRoot\src\tsf\KeyFlowTextService.h" -Pattern $ExpectedGuid -SimpleMatch).Count -ge 1
+$dllMainUsesClsid = @(Select-String -Path "$ProjectRoot\src\tsf\DllMain.cpp" -Pattern 'CLSID_KeyFlowTextService' -SimpleMatch).Count -ge 1
+if (-not $headerHasGuid) {
+    throw "GUID check FAILED: class GUID $ExpectedGuid was not found in KeyFlowTextService.h. Stop — do not rebuild with different GUIDs (see build/WINDOWS_BUILD.md Step 2)."
 }
-Write-Host "  OK: class GUID present in service header and DllMain."
+if (-not $dllMainUsesClsid) {
+    throw "GUID check FAILED: DllMain.cpp does not use CLSID_KeyFlowTextService. Stop — do not rebuild with different GUIDs (see build/WINDOWS_BUILD.md Step 2)."
+}
+Write-Host "  OK: class GUID $ExpectedGuid defined in service header and used by DllMain."
 
 $msbuild = Find-MsBuild
 $dotnet = Find-Tool 'dotnet' @()
