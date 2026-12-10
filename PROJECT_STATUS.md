@@ -1,6 +1,6 @@
 # KeyFlow — PROJECT_STATUS.md
 
-Last updated: 2026-12-10 (Milestone 10 — C# Step 2 syntax fixes, v1.1.0).
+Last updated: 2026-12-10 (Milestone 11 — missing System.Net.Http using, v1.1.0).
 User decision: TSF-first, not Keyman-first (2026-12-07 07:17 Dhaka).
 Target: Windows 10 64-bit.
 
@@ -740,3 +740,20 @@ user only installs the finished Setup exe by double-click
    uninstall on Windows 10); (d) the runtime privacy audit
    under a network monitor (O4); (e) a code-signing certificate
    to silence SmartScreen. No prompt feature is still unstarted.
+
+
+## Milestone 11 — what was done (2026-12-10, missing using directive)
+
+GitHub Actions run #6 (commit 9246f31, 1m24s) passed Step 0 and Step 1
+(TSF DLL 28,672 bytes) and NuGet restore now succeeds (no NU1301),
+but Step 2 failed with only 3 errors, all CS0246 in
+`src/app/AiHttpClient.cs`: `HttpClient`, `HttpMethod`,
+`HttpRequestMessage` could not be found. Root cause: the file had
+`using System.Net.Http.Headers;` but not `using System.Net.Http;`,
+and `System.Net.Http` is NOT in the default ImplicitUsings set.
+Fix: one line added at the top of `AiHttpClient.cs` —
+`using System.Net.Http;`. No other file uses System.Net.Http types
+in code (AiAssistant.cs mentions HttpClient only in comments and
+uses the project's own AiHttpClient class). Behaviour unchanged.
+C# still not compiled on this Linux VM (no .NET SDK); the next
+GitHub run is the proof. Nothing marked COMPLETE.

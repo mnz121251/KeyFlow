@@ -287,3 +287,12 @@ installer automation, excluding `__pycache__` and `.pyc` files.
 Verify it with `unzip -l KeyFlow-1.1.0-installer-ready.zip`.
 The earlier `KeyFlow-1.1.0-source.zip` (Milestone 7, same code
 minus the installer automation) is kept unchanged.
+
+
+## Milestone 11 (2026-12-10) — missing using directive
+
+Run #6 failed Step 2 with 3x CS0246 in `src/app/AiHttpClient.cs`
+(`HttpClient` / `HttpMethod` / `HttpRequestMessage` not found):
+the file had `using System.Net.Http.Headers;` but not
+`using System.Net.Http;`. One line added. Step 1 DLL, Step 0 and
+NuGet restore all pass on run #6.
