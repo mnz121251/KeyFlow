@@ -1,7 +1,7 @@
-# KeyFlow — one-command Windows installer build (Milestone 8).
+# KeyFlow - one-command Windows installer build (Milestone 8).
 #
 # Run this ONCE on a Windows 10/11 PC (or on a GitHub Actions
-# windows-latest runner — see .github/workflows/windows-build.yml).
+# windows-latest runner - see .github/workflows/windows-build.yml).
 # It does, in order:
 #   1. msbuild the TSF DLL (Release, x64)
 #   2. dotnet publish the WPF settings app (Release, win-x64)
@@ -16,9 +16,9 @@
 #   Visual Studio 2022 (Desktop development with C++, Windows SDK
 #   10.0.19041.0), .NET 8 SDK, Inno Setup 6.
 # Run from the "x64 Native Tools Command Prompt for VS 2022" if
-# msbuild is not on your PATH — the script also tries vswhere.
+# msbuild is not on your PATH - the script also tries vswhere.
 # No network calls, no secrets, no code signing (the installer is
-# unsigned — Windows SmartScreen will warn; see docs/INSTALLER.md).
+# unsigned - Windows SmartScreen will warn; see docs/INSTALLER.md).
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -33,7 +33,7 @@ function Invoke-Step {
     Write-Host "  $Command $($Arguments -join ' ')"
     & $Command @Arguments
     if ($LASTEXITCODE -ne 0) {
-        throw "$Name FAILED: '$Command $($Arguments -join ' ')' exited with code $LASTEXITCODE. Fix the error above — do not run the installer."
+        throw "$Name FAILED: '$Command $($Arguments -join ' ')' exited with code $LASTEXITCODE. Fix the error above - do not run the installer."
     }
     Write-Host "  OK: $Name" -ForegroundColor Green
 }
@@ -60,13 +60,13 @@ function Find-MsBuild {
     throw "msbuild was not found. Install Visual Studio 2022 (Desktop development with C++) or run this script from the 'x64 Native Tools Command Prompt for VS 2022'."
 }
 
-Write-Host "KeyFlow $Version — installer build" -ForegroundColor Cyan
+Write-Host "KeyFlow $Version - installer build" -ForegroundColor Cyan
 Write-Host "Project root: $ProjectRoot"
 
-# --- Step 0: verify the GUIDs (verify-only — never regenerate) ---
+# --- Step 0: verify the GUIDs (verify-only - never regenerate) ---
 Write-Host "`n=== Step 0: verify GUIDs (do NOT regenerate) ===" -ForegroundColor Cyan
 # NOTE (fixed 2026-12-08): the old check searched BOTH files for the
-# literal GUID string and required 2 hits — but DllMain.cpp never
+# literal GUID string and required 2 hits - but DllMain.cpp never
 # contains the literal string, it uses the CLSID_KeyFlowTextService
 # symbol defined in the header. So the old check failed on every run
 # at Step 0, before any compiling started (that is why the GitHub
@@ -76,10 +76,10 @@ Write-Host "`n=== Step 0: verify GUIDs (do NOT regenerate) ===" -ForegroundColor
 $headerHasGuid = @(Select-String -Path "$ProjectRoot\src\tsf\KeyFlowTextService.h" -Pattern $ExpectedGuid -SimpleMatch).Count -ge 1
 $dllMainUsesClsid = @(Select-String -Path "$ProjectRoot\src\tsf\DllMain.cpp" -Pattern 'CLSID_KeyFlowTextService' -SimpleMatch).Count -ge 1
 if (-not $headerHasGuid) {
-    throw "GUID check FAILED: class GUID $ExpectedGuid was not found in KeyFlowTextService.h. Stop — do not rebuild with different GUIDs (see build/WINDOWS_BUILD.md Step 2)."
+    throw "GUID check FAILED: class GUID $ExpectedGuid was not found in KeyFlowTextService.h. Stop - do not rebuild with different GUIDs (see build/WINDOWS_BUILD.md Step 2)."
 }
 if (-not $dllMainUsesClsid) {
-    throw "GUID check FAILED: DllMain.cpp does not use CLSID_KeyFlowTextService. Stop — do not rebuild with different GUIDs (see build/WINDOWS_BUILD.md Step 2)."
+    throw "GUID check FAILED: DllMain.cpp does not use CLSID_KeyFlowTextService. Stop - do not rebuild with different GUIDs (see build/WINDOWS_BUILD.md Step 2)."
 }
 Write-Host "  OK: class GUID $ExpectedGuid defined in service header and used by DllMain."
 
